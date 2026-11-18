@@ -22,8 +22,19 @@ class UserCreate(UserBase):
     password: str = Field(min_length=6)
 
 
+class UserUpdate(BaseModel):
+    nombre: str | None = Field(min_length = 3, max_length = 50, default = None)
+    apellidos: str | None = Field(min_length = 3, max_length = 50, default = None)
+    email: EmailStr | None = None
+
+    _clean_text = field_validator("nombre", "apellidos", mode="before")(
+        UserBase.capitalize
+    )
+
 class UserResponse(UserBase):
     user_id: int
+    rol: str
+    activo: bool
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -66,9 +77,12 @@ class ProviderUpdate(BaseModel):
         ProviderBase.capitalize
     )
 
-
+class ProviderPatch(BaseModel):
+    activo: bool
+    
 class ProviderResponse(ProviderBase):
     proveedor_id: int
+    activo : bool
 
     model_config = ConfigDict(from_attributes=True)
 

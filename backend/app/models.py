@@ -11,6 +11,8 @@ class Usuario(Base):
     apellidos : Mapped[str] = mapped_column(String(60), nullable = False)
     email : Mapped[str] = mapped_column(String(60), nullable = False)
     password_hash : Mapped[str] = mapped_column(String(255), nullable = False)
+    rol : Mapped[str] = mapped_column(String(50), default = "operador", nullable = False)
+    activo : Mapped[bool] = mapped_column(Boolean, default = True, nullable = False)
 
     entrada_inventario : Mapped[list["EntradaInventario"]] = relationship(back_populates = "owner")
     salida_inventario : Mapped[list["SalidaInventario"]] = relationship(back_populates = "owner")
@@ -24,6 +26,7 @@ class Proveedor(Base):
     razon_social : Mapped[str] = mapped_column(String(60), nullable = False)
     rut : Mapped[str] = mapped_column(String(12), nullable = False)
     email : Mapped[str] = mapped_column(String(60), nullable = False)
+    activo : Mapped[bool] = mapped_column(Boolean, default = True, nullable = False)
 
     entrada_inventario : Mapped[list["EntradaInventario"]] = relationship(back_populates = "provider")
 
