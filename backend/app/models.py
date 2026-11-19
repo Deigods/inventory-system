@@ -30,6 +30,35 @@ class Proveedor(Base):
 
     entrada_inventario : Mapped[list["EntradaInventario"]] = relationship(back_populates = "provider")
 
+class Categoria(Base):
+    __tablename__ = "categorias"
+
+    categoria_id : Mapped[int] = mapped_column(primary_key = True, index = True)
+    categoria_producto : Mapped[str] = mapped_column(String(60), nullable = False)
+    activo : Mapped[bool] = mapped_column(Boolean, default = True, nullable = False)
+
+    productos : Mapped[list["Producto"]] = relationship(back_populates = "category")
+
+class Producto(Base):
+    __tablename__ = "productos"
+
+    producto_id : Mapped[int] = mapped_column(primary_key = True, index = True)
+    nombre_producto : Mapped[str] = mapped_column(String(60), nullable = False)
+    categoria_id : Mapped[int] = mapped_column(ForeignKey("categorias.categoria_id"), nullable = False)
+    sku : Mapped[str] = mapped_column(String(100), nullable = False)
+    descripcion : Mapped[str] = mapped_column(String(100))
+    activo : Mapped[bool] = mapped_column(Boolean, default = True)
+    precio_compra : Mapped[float] = mapped_column(Numeric(10, 2), nullable = False)
+    precio_venta : Mapped[float] = mapped_column(Numeric(10, 2), nullable = False)
+    stock_minimo : Mapped[int] = mapped_column(nullable = False)
+    stock_actual : Mapped[int] = mapped_column(nullable = False, default = 0)
+
+    category : Mapped["Categoria"] = relationship(back_populates = "productos")
+    ajuste_inventario : Mapped[list["AjusteInventario"]] = relationship(back_populates = "ajust")
+    product_in : Mapped[list["DetalleEntrada"]] = relationship(back_populates = "productos")
+    product_out : Mapped[list["DetalleSalida"]] = relationship(back_populates = "productos")
+    productos_historial : Mapped[list["HistorialPrecio"]] = relationship(back_populates = "product_history")
+
 class EntradaInventario(Base):
     __tablename__ = "entrada_inventario"
 
@@ -80,34 +109,6 @@ class DetalleSalida(Base):
 
     productos : Mapped["Producto"] = relationship(back_populates = "detalle_salida")
     detail : Mapped["SalidaInventario"] = relationship(back_populates = "detalle_salida")
-
-class Categoria(Base):
-    __tablename__ = "categorias"
-
-    categoria_id : Mapped[int] = mapped_column(primary_key = True, index = True)
-    categoria_producto : Mapped[str] = mapped_column(String(60), nullable = False)
-
-    productos : Mapped[list["Producto"]] = relationship(back_populates = "category")
-
-class Producto(Base):
-    __tablename__ = "productos"
-
-    producto_id : Mapped[int] = mapped_column(primary_key = True, index = True)
-    nombre_producto : Mapped[str] = mapped_column(String(60), nullable = False)
-    categoria_id : Mapped[int] = mapped_column(ForeignKey("categorias.categoria_id"), nullable = False)
-    sku : Mapped[str] = mapped_column(String(100), nullable = False)
-    descripcion : Mapped[str] = mapped_column(String(100))
-    estado : Mapped[bool] = mapped_column(Boolean, default = True)
-    precio_compra : Mapped[float] = mapped_column(Numeric(10, 2), nullable = False)
-    precio_venta : Mapped[float] = mapped_column(Numeric(10, 2), nullable = False)
-    stock_minimo : Mapped[int] = mapped_column(nullable = False)
-    stock_actual : Mapped[int] = mapped_column(nullable = False, default = 0)
-
-    category : Mapped["Categoria"] = relationship(back_populates = "productos")
-    ajuste_inventario : Mapped[list["AjusteInventario"]] = relationship(back_populates = "ajust")
-    product_in : Mapped[list["DetalleEntrada"]] = relationship(back_populates = "productos")
-    product_out : Mapped[list["DetalleSalida"]] = relationship(back_populates = "productos")
-    productos_historial : Mapped[list["HistorialPrecio"]] = relationship(back_populates = "product_history")
 
 class AjusteInventario(Base):
     __tablename__ = "ajuste_inventario"

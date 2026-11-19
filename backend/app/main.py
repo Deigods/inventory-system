@@ -120,7 +120,7 @@ def create_provider(
     return db_provider
 
 @app.get(
-    "/providers/list/",
+    "/providers/",
     response_model = list[schemas.ProviderResponse],
     status_code = status.HTTP_200_OK
 )
@@ -231,3 +231,273 @@ def patch_provider(
     db.commit()
     db.refresh(provider)
     return provider
+
+@app.post(
+    "/category/",
+    response_model = schemas.CategoryResponse,
+    status_code = status.HTTP_201_CREATED
+)
+def post_inventory(
+    db: Annotated[Session, Depends(get_db)],
+    category: schemas.CategoryCreate
+):
+    category_already_used = db.scalar(
+        select(models.Categoria).where(models.Categoria.categoria_producto == category.categoria_producto)
+    )
+
+    if category_already_used:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Categoría ya existente"
+        )
+
+    category_data = category.model_dump()
+    db_category = models.Categoria(**category_data)
+    db.add(db_category)
+    db.commit()
+    db.refresh(db_category)
+
+    return db_category
+
+@app.get(
+    "/category/",
+    response_model = list[schemas.CategoryResponse],
+    status_code = status.HTTP_200_OK
+)
+def get_category(
+    db: Annotated[Session, Depends(get_db)],
+):
+    stmt = select(models.Categoria)
+    resultado = db.scalars(stmt).all()
+
+    return resultado
+
+@app.get(
+    "/category/{category_id}/",
+    response_model = schemas.CategoryResponse,
+    status_code = status.HTTP_200_OK
+)
+def get_catergory_id(
+    db: Annotated[Session, Depends(get_db)],
+    category_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.Categoria).where(models.Categoria.categoria_id == category_id)
+    category = db.scalar(stmt)
+
+    if not category:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Categoría no encontrada"
+        )
+
+    return category
+
+@app.patch(
+    "/category/{category_id}/status/",
+    response_model = schemas.CategoryResponse,
+    status_code = status.HTTP_200_OK
+)
+def patch_provider(
+    db: Annotated[Session, Depends(get_db)],
+    category_patch: schemas.CategoryPatch,
+    category_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.Categoria).where(models.Categoria.categoria_id == category_id)
+    category = db.scalar(stmt)
+
+    if not category:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Categoría no encontrada"
+        )
+    
+    category.activo = category_patch.activo
+
+    db.commit()
+    db.refresh(category)
+    return category
+
+@app.put(
+    "/category/{category_id}/",
+    response_model = schemas.CategoryResponse,
+    status_code = status.HTTP_201_CREATED
+)
+def update_category(
+    db: Annotated[Session, Depends(get_db)],
+    category_update: schemas.CategoryUpdate,
+    category_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.Categoria).where(models.Categoria.categoria_id == category_id)
+    category = db.scalar(stmt)
+
+    if not category:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Categoría no encontrada"
+        )
+
+    category.categoria_producto = category_update.categoria_producto
+
+    db.commit()
+    db.refresh(category)
+    return category
+
+@app.post(
+    "/products/",
+    response_model = schemas.ProductResponse,
+    status_code = status.HTTP_201_CREATED
+)
+def post_product(
+    db: Annotated[Session, Depends(get_db)],
+    product: schemas.ProductCreate
+):
+    category_already_exists = db.scalar(
+        select(models.Categoria).where(models.Categoria.categoria_id == product.categoria_id)
+    )
+
+    if not category_already_exists:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Categoría no existe"
+        )
+
+    if not category_already_exists.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Categoría no está activa"
+        )
+    
+    product_already_used = db.scalar(
+        select(models.Producto).where(models.Producto.sku == product.sku)
+    )
+
+    if product_already_used:
+        raise HTTPException(
+            status_code = status.HTTP_400_BAD_REQUEST,
+            detail = "Sku de producto ya registrado"
+        )
+
+    data_product = product.model_dump()
+    db_product = models.Producto(**data_product)
+    db.add(db_product)
+    db.commit()
+    db.refresh(db_product)
+
+    return db_product
+
+@app.get(
+    "/products/",
+    response_model = list[schemas.ProductResponse],
+    status_code = status.HTTP_200_OK
+)
+def get_products(
+    db: Annotated[Session, Depends(get_db)],
+):
+    stmt = select(models.Producto)
+    resultado = db.scalars(stmt).all()
+
+    return resultado
+
+@app.get(
+    "/products/{product_id}",
+    response_model = schemas.ProductResponse,
+    status_code = status.HTTP_200_OK
+)
+def get_products(
+    db: Annotated[Session, Depends(get_db)],
+    product_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.Producto).where(models.Producto.producto_id == product_id)
+    product = db.scalar(stmt)
+
+    if not product:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Producto no encontrado"
+        )
+
+    return product
+
+@app.patch(
+    "/products/{product_id}/status/",
+    response_model = schemas.ProductResponse,
+    status_code = status.HTTP_200_OK
+)
+def get_product_id(
+    db: Annotated[Session, Depends(get_db)],
+    product_patch: schemas.ProductPatch,
+    product_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.Producto).where(models.Producto.producto_id == product_id)
+    product = db.scalar(stmt)
+
+    if not product:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Producto no encontrado"
+        )
+    
+    product.activo = product_patch.activo
+
+    db.commit()
+    db.refresh(product)
+    return product
+
+@app.patch(
+    "/products/{product_id}/",
+    response_model = schemas.ProductResponse,
+    status_code = status.HTTP_201_CREATED
+)
+def update_product(
+    db: Annotated[Session, Depends(get_db)],
+    product_update: schemas.ProductUpdate,
+    product_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.Producto).where(models.Producto.producto_id == product_id)
+    product = db.scalar(stmt)
+
+    if not product:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Producto no encontrado"
+        )
+
+    cambios = product_update.model_dump(exclude_unset=True)
+
+    if cambios.get("sku") is not None:
+        stmt = select(models.Producto).where(
+            models.Producto.sku == cambios["sku"],
+            models.Producto.producto_id != product_id
+        )
+        sku_already_used = db.scalar(stmt)
+
+        if sku_already_used:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="SKU ya en uso"
+            )
+        
+    if cambios.get("categoria_id") is not None:
+        stmt = select(models.Categoria).where(
+            models.Categoria.categoria_id == cambios["categoria_id"]
+        )
+        category = db.scalar(stmt)
+
+        if not category:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Categoría no encontrada"
+            )
+
+        if not category.activo:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Categoría no está activa"
+            )
+
+    for campo, valor in cambios.items():
+        setattr(product, campo, valor)
+
+    db.commit()
+    db.refresh(product)
+    return product

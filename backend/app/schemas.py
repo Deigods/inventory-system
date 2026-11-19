@@ -100,6 +100,15 @@ class CategoryBase(BaseModel):
             return valor.strip().capitalize()
         return valor
 
+class CategoryUpdate(BaseModel):
+    categoria_producto: str = Field(min_length=3, max_length=60)
+
+    _clean_text = field_validator("categoria_producto", mode="before")(
+        CategoryBase.capitalize
+    )
+
+class CategoryPatch(BaseModel):
+    activo: bool
 
 class CategoryCreate(CategoryBase):
     pass
@@ -107,6 +116,7 @@ class CategoryCreate(CategoryBase):
 
 class CategoryResponse(CategoryBase):
     categoria_id: int
+    activo: bool
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -119,7 +129,7 @@ class ProductBase(BaseModel):
     categoria_id: int
     sku: str = Field(min_length=3, max_length=60)
     descripcion: str | None = Field(default = None, min_length=3, max_length=60)
-    estado: bool = True
+    activo: bool = True
     precio_compra: float = Field(ge=0)
     precio_venta: float = Field(ge=0)
 
@@ -133,10 +143,13 @@ class ProductUpdate(BaseModel):
     categoria_id: int | None = None
     sku: str | None = Field(default = None, min_length=3, max_length=60)
     descripcion: str | None = Field(default=None, min_length=3, max_length=60)
-    estado: bool | None = None
+    activo: bool | None = None
     precio_compra: float | None = Field(default=None, ge=0)
     precio_venta: float | None = Field(default=None, ge=0)
     stock_minimo: int | None = Field(default=None, ge=0)
+
+class ProductPatch(BaseModel):
+    activo: bool
 
 
 class ProductResponse(ProductBase):
