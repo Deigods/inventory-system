@@ -501,3 +501,387 @@ def update_product(
     db.commit()
     db.refresh(product)
     return product
+
+@app.post(
+    "/entrys/",
+    response_model=schemas.EntryResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def post_entrada(
+    db: Annotated[Session, Depends(get_db)],
+    entry: schemas.EntryCreate,
+):
+    stmt = select(models.Proveedor).where(
+        models.Proveedor.proveedor_id == entry.proveedor_id
+    )
+    provider_already_exists = db.scalar(stmt)
+
+    if not provider_already_exists:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Proveedor no existe"
+        )
+
+    if not provider_already_exists.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Proveedor no activo"
+        )
+
+    productos = []
+
+    for detalle in entry.detalle_entrada:
+        stmt = select(models.Producto).where(
+            models.Producto.producto_id == detalle.producto_id
+        )
+        producto = db.scalar(stmt)
+
+        if not producto:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Producto {detalle.producto_id} no encontrado"
+            )
+
+        if not producto.activo:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Producto {detalle.producto_id} no activo"
+            )
+
+        productos.append(detalle)
+
+    data_entry = entry.model_dump(exclude={"detalle_entrada"})
+    db_entry = models.EntradaInventario(**data_entry)
+    db.add(db_entry)
+    db.flush()
+
+    # Crear detalles asociados al encabezado
+    for detalle in productos:
+        detalle_entrada = models.DetalleEntrada(
+            producto_id=detalle.producto_id,
+            cantidad=detalle.cantidad,
+            costo_unitario=detalle.costo_unitario,
+            entradainv_id=db_entry.entradainv_id
+        )
+        db.add(detalle_entrada)
+
+    db.commit()
+    db.refresh(db_entry)
+
+    return db_entry
+
+@app.get(
+    "/entrys/",
+    response_model = list[schemas.EntryResponse],
+    status_code = status.HTTP_200_OK
+)
+def get_entrys(
+    db: Annotated[Session, Depends(get_db)],
+):
+    stmt = select(models.EntradaInventario)
+    resultado = db.scalars(stmt).all()
+
+    return resultado
+
+@app.get(
+    "/entrys/{entry_id}",
+    response_model = schemas.EntryResponse,
+    status_code = status.HTTP_200_OK
+)
+def get_entrys_id(
+    db: Annotated[Session, Depends(get_db)],
+    entry_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.EntradaInventario).where(models.EntradaInventario.entradainv_id == entry_id)
+    entrada = db.scalar(stmt)
+
+    if not entrada:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Entrada no encontrada"
+        )
+
+    return entrada
+
+@app.patch(
+    "/entrys/{entry_id}/",
+    response_model=schemas.EntryResponse,
+    status_code=status.HTTP_200_OK
+)
+def patch_entrada(
+    db: Annotated[Session, Depends(get_db)],
+    entry_patch: schemas.EntryPatch,
+    entry_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.EntradaInventario).where(
+        models.EntradaInventario.entradainv_id == entry_id
+    )
+    entry = db.scalar(stmt)
+
+    if not entry:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Entrada no encontrada"
+        )
+
+    if entry.estado != "pendiente":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se pueden modificar operaciones confirmadas o anuladas"
+        )
+
+    cambios = entry_patch.model_dump(exclude_unset=True)
+    detalles = cambios.pop("detalle_entrada", None)
+
+    if "proveedor_id" in cambios:
+        stmt = select(models.Proveedor).where(
+            models.Proveedor.proveedor_id == cambios["proveedor_id"]
+        )
+        proveedor = db.scalar(stmt)
+
+        if not proveedor:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Proveedor no encontrado"
+            )
+
+        if not proveedor.activo:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Proveedor no activo"
+            )
+
+    productos = []
+
+    if detalles is not None:
+        for detalle in detalles:
+            stmt = select(models.Producto).where(
+                models.Producto.producto_id == detalle["producto_id"]
+            )
+            producto = db.scalar(stmt)
+
+            if not producto:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Producto {detalle['producto_id']} no encontrado"
+                )
+
+            if not producto.activo:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Producto {detalle['producto_id']} no activo"
+                )
+
+            productos.append(detalle)
+
+    for campo, valor in cambios.items():
+        setattr(entry, campo, valor)
+
+    if detalles is not None:
+        for detalle_existente in list(entry.detalle_entrada):
+            db.delete(detalle_existente)
+
+        for detalle in productos:
+            db_detalle = models.DetalleEntrada(
+                producto_id=detalle["producto_id"],
+                cantidad=detalle["cantidad"],
+                costo_unitario=detalle["costo_unitario"]
+            )
+            entry.detalle_entrada.append(db_detalle)
+
+    db.commit()
+    db.refresh(entry)
+
+    return entry
+
+@app.post(
+    "/exits/",
+    response_model=schemas.ExitResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def post_salida(
+    db: Annotated[Session, Depends(get_db)],
+    exit: schemas.ExitCreate,
+):
+    stmt = select(models.Usuario).where(
+        models.Usuario.user_id == exit.user_id
+    )
+    user_already_exists = db.scalar(stmt)
+
+    if not user_already_exists:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Usuario no existe"
+        )
+
+    if not user_already_exists.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Usuario no activo"
+        )
+
+    productos = []
+    cantidades_solicitadas = {}
+
+    for detalle in exit.detalle_salida:
+        stmt = select(models.Producto).where(
+            models.Producto.producto_id == detalle.producto_id
+        )
+        producto = db.scalar(stmt)
+
+        if not producto:
+            raise HTTPException(
+                status_code = status.HTTP_404_NOT_FOUND,
+                detail = f"Producto {detalle.producto_id} no encontrado"
+            )
+
+        if not producto.activo:
+            raise HTTPException(
+                status_code = status.HTTP_400_BAD_REQUEST,
+                detail = f"Producto {detalle.producto_id} no activo"
+            )
+
+        cantidad_total = cantidades_solicitadas.get(detalle.producto_id, 0)
+        cantidad_total += detalle.cantidad
+
+        if producto.stock_actual < cantidad_total:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Stock insuficiente para el producto {detalle.producto_id}. Disponible: {producto.stock_actual}, solicitado: {cantidad_total}"
+            )
+
+        cantidades_solicitadas[detalle.producto_id] = cantidad_total
+        productos.append(detalle)
+
+    data_exit = exit.model_dump(exclude={"detalle_salida"})
+    db_exit = models.SalidaInventario(**data_exit)
+    db.add(db_exit)
+    db.flush()
+
+    for detalle in productos:
+        detalle_salida = models.DetalleSalida(
+            producto_id = detalle.producto_id,
+            cantidad = detalle.cantidad,
+            precio_unitario = detalle.precio_unitario,
+            salidainv_id = db_exit.salidainv_id
+        )
+        db.add(detalle_salida)
+
+    db.commit()
+    db.refresh(db_exit)
+
+    return db_exit
+
+@app.get(
+    "/exits/",
+    response_model = list[schemas.ExitResponse],
+    status_code = status.HTTP_200_OK
+)
+def get_exits(
+    db: Annotated[Session, Depends(get_db)],
+):
+    stmt = select(models.SalidaInventario)
+    resultado = db.scalars(stmt).all()
+
+    return resultado
+
+@app.get(
+    "/exits/{exit_id}",
+    response_model = schemas.ExitResponse,
+    status_code = status.HTTP_200_OK
+)
+def get_exits_id(
+    db: Annotated[Session, Depends(get_db)],
+    exit_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.SalidaInventario).where(models.SalidaInventario.salidainv_id == exit_id)
+    salida = db.scalar(stmt)
+
+    if not salida:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND,
+            detail = "Salida no encontrada"
+        )
+
+    return salida
+
+@app.patch(
+    "/exits/{exit_id}/",
+    response_model=schemas.ExitResponse,
+    status_code=status.HTTP_200_OK
+)
+def patch_salida(
+    db: Annotated[Session, Depends(get_db)],
+    exit_patch: schemas.ExitPatch,
+    exit_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.SalidaInventario).where(
+        models.SalidaInventario.salidainv_id == exit_id
+    )
+    salida = db.scalar(stmt)
+
+    if not salida:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Salida no encontrada"
+        )
+
+    if salida.estado != "pendiente":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se pueden modificar operaciones confirmadas o anuladas"
+        )
+
+    cambios = exit_patch.model_dump(exclude_unset=True)
+    detalles = cambios.get("detalle_salida")
+
+    productos = []
+    cantidades_solicitadas = {}
+
+    if detalles is not None:
+        for detalle in detalles:
+            stmt = select(models.Producto).where(
+                models.Producto.producto_id == detalle["producto_id"]
+            )
+            producto = db.scalar(stmt)
+
+            if not producto:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Producto {detalle['producto_id']} no encontrado"
+                )
+
+            if not producto.activo:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Producto {detalle['producto_id']} no activo"
+                )
+
+            cantidad_total = cantidades_solicitadas.get(
+                detalle["producto_id"], 0
+            ) + detalle["cantidad"]
+
+            if producto.stock_actual < cantidad_total:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Stock insuficiente para el producto {detalle['producto_id']}. Disponible: {producto.stock_actual}, solicitado: {cantidad_total}"
+                )
+
+            cantidades_solicitadas[detalle["producto_id"]] = cantidad_total
+            productos.append(detalle)
+
+        for detalle_existente in list(salida.detalle_salida):
+            db.delete(detalle_existente)
+
+        for detalle in productos:
+            db_detalle = models.DetalleSalida(
+                producto_id=detalle["producto_id"],
+                cantidad=detalle["cantidad"],
+                precio_unitario=detalle["precio_unitario"]
+            )
+            salida.detalle_salida.append(db_detalle)
+
+    db.commit()
+    db.refresh(salida)
+
+    return salida

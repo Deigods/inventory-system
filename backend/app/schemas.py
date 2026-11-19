@@ -177,7 +177,14 @@ class EntryBase(BaseModel):
 
 class EntryCreate(EntryBase):
     detalle_entrada: list["EntryDetailCreate"]
-
+    
+class EntryPatch(BaseModel):
+    proveedor_id: int | None = None
+    descripcion: str | None = None
+    tipo_documento: str | None = None
+    numero_documento: str | None = None
+    detalle_entrada: list["EntryDetailCreate"] | None = None
+    
 class EntryResponse(EntryBase):
     entradainv_id: int
     user_id: int
@@ -217,6 +224,9 @@ class ExitBase(BaseModel):
 
 class ExitCreate(ExitBase):
     detalle_salida : list["ExitDetailCreate"]
+
+class ExitPatch(BaseModel):
+    detalle_salida: list["ExitDetailCreate"] | None = None
 
 class ExitResponse(ExitBase):
     salidainv_id: int
@@ -274,5 +284,7 @@ class PriceHistoryResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+EntryPatch.model_rebuild()
+ExitPatch.model_rebuild()
 EntryResponse.model_rebuild()
 ExitResponse.model_rebuild()
