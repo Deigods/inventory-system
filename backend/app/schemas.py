@@ -69,9 +69,9 @@ class ProviderCreate(ProviderBase):
 
 
 class ProviderUpdate(BaseModel):
-    razon_social: str | None = Field(default=None, min_length=4, max_length=50)
-    rut: str | None = Field(default=None, min_length=10)
-    email: EmailStr | None = None
+    razon_social: str = Field(min_length=4, max_length=50)
+    rut: str = Field(min_length=10)
+    email: EmailStr
 
     _clean_text = field_validator("razon_social", mode="before")(
         ProviderBase.capitalize
@@ -255,7 +255,7 @@ class ExitDetailResponse(ExitDetailCreate):
 
 class AdjustmentCreate(BaseModel):
     producto_id : int
-    motivo : str = Field(max_length = 100)
+    motivo : str = Field(min_length=3, max_length = 100)
     cantidad : int = Field(ne = 0)
 
 class AdjustmentResponse(AdjustmentCreate):
