@@ -320,7 +320,7 @@ def patch_provider(
 @app.put(
     "/category/{category_id}/",
     response_model = schemas.CategoryResponse,
-    status_code = status.HTTP_201_CREATED
+    status_code = status.HTTP_200_OK
 )
 def update_category(
     db: Annotated[Session, Depends(get_db)],
@@ -446,7 +446,7 @@ def get_product_id(
 @app.patch(
     "/products/{product_id}/",
     response_model = schemas.ProductResponse,
-    status_code = status.HTTP_201_CREATED
+    status_code = status.HTTP_200_OK
 )
 def update_product(
     db: Annotated[Session, Depends(get_db)],
@@ -504,12 +504,13 @@ def update_product(
 
 @app.post(
     "/entrys/",
-    response_model=schemas.EntryResponse,
-    status_code=status.HTTP_201_CREATED
+    response_model = schemas.EntryResponse,
+    status_code = status.HTTP_201_CREATED
 )
 def post_entrada(
     db: Annotated[Session, Depends(get_db)],
     entry: schemas.EntryCreate,
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Proveedor).where(
         models.Proveedor.proveedor_id == entry.proveedor_id
@@ -551,6 +552,7 @@ def post_entrada(
         productos.append(detalle)
 
     data_entry = entry.model_dump(exclude={"detalle_entrada"})
+    data_entry["user_id"] = current_user.user_id
     db_entry = models.EntradaInventario(**data_entry)
     db.add(db_entry)
     db.flush()
@@ -577,8 +579,11 @@ def post_entrada(
 )
 def get_entrys(
     db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.EntradaInventario)
+    stmt = select(models.EntradaInventario).where(
+        models.EntradaInventario.user_id == current_user.user_id
+    )
     resultado = db.scalars(stmt).all()
 
     return resultado
@@ -590,9 +595,10 @@ def get_entrys(
 )
 def get_entrys_id(
     db: Annotated[Session, Depends(get_db)],
-    entry_id: Annotated[int, Path(ge=1)]
+    entry_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.EntradaInventario).where(models.EntradaInventario.entradainv_id == entry_id)
+    stmt = select(models.EntradaInventario).where(models.EntradaInventario.entradainv_id == entry_id, models.EntradaInventario.user_id == current_user.user_id)
     entrada = db.scalar(stmt)
 
     if not entrada:
@@ -611,10 +617,11 @@ def get_entrys_id(
 def patch_entrada(
     db: Annotated[Session, Depends(get_db)],
     entry_patch: schemas.EntryPatch,
-    entry_id: Annotated[int, Path(ge=1)]
+    entry_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.EntradaInventario).where(
-        models.EntradaInventario.entradainv_id == entry_id
+        models.EntradaInventario.entradainv_id == entry_id, models.EntradaInventario.user_id == current_user.user_id
     )
     entry = db.scalar(stmt)
 
@@ -683,9 +690,9 @@ def patch_entrada(
 
         for detalle in productos:
             db_detalle = models.DetalleEntrada(
-                producto_id=detalle["producto_id"],
-                cantidad=detalle["cantidad"],
-                costo_unitario=detalle["costo_unitario"]
+                producto_id = detalle["producto_id"],
+                cantidad = detalle["cantidad"],
+                costo_unitario = detalle["costo_unitario"]
             )
             entry.detalle_entrada.append(db_detalle)
 
@@ -702,25 +709,10 @@ def patch_entrada(
 def post_salida(
     db: Annotated[Session, Depends(get_db)],
     exit: schemas.ExitCreate,
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.Usuario).where(
-        models.Usuario.user_id == exit.user_id
-    )
-    user_already_exists = db.scalar(stmt)
-
-    if not user_already_exists:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Usuario no existe"
-        )
-
-    if not user_already_exists.activo:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Usuario no activo"
-        )
-
-    productos = []
+    
+    productos = {}
     cantidades_solicitadas = {}
 
     for detalle in exit.detalle_salida:
@@ -751,20 +743,25 @@ def post_salida(
             )
 
         cantidades_solicitadas[detalle.producto_id] = cantidad_total
-        productos.append(detalle)
+        productos[producto.producto_id] = producto
 
     data_exit = exit.model_dump(exclude={"detalle_salida"})
+    data_exit["user_id"] = current_user.user_id
     db_exit = models.SalidaInventario(**data_exit)
     db.add(db_exit)
     db.flush()
 
-    for detalle in productos:
+    for detalle in exit.detalle_salida:
         detalle_salida = models.DetalleSalida(
             producto_id = detalle.producto_id,
             cantidad = detalle.cantidad,
             precio_unitario = detalle.precio_unitario,
             salidainv_id = db_exit.salidainv_id
         )
+
+        if detalle_salida.precio_unitario is None:
+            detalle_salida.precio_unitario = productos[detalle.producto_id].precio_venta
+
         db.add(detalle_salida)
 
     db.commit()
@@ -779,8 +776,11 @@ def post_salida(
 )
 def get_exits(
     db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.SalidaInventario)
+    stmt = select(models.SalidaInventario).where(
+        models.SalidaInventario.user_id == current_user.user_id
+    )
     resultado = db.scalars(stmt).all()
 
     return resultado
@@ -792,9 +792,10 @@ def get_exits(
 )
 def get_exits_id(
     db: Annotated[Session, Depends(get_db)],
-    exit_id: Annotated[int, Path(ge=1)]
+    exit_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.SalidaInventario).where(models.SalidaInventario.salidainv_id == exit_id)
+    stmt = select(models.SalidaInventario).where(models.SalidaInventario.salidainv_id == exit_id, models.SalidaInventario.user_id == current_user.user_id)
     salida = db.scalar(stmt)
 
     if not salida:
@@ -813,10 +814,11 @@ def get_exits_id(
 def patch_salida(
     db: Annotated[Session, Depends(get_db)],
     exit_patch: schemas.ExitPatch,
-    exit_id: Annotated[int, Path(ge=1)]
+    exit_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.SalidaInventario).where(
-        models.SalidaInventario.salidainv_id == exit_id
+        models.SalidaInventario.salidainv_id == exit_id, models.SalidaInventario.user_id == current_user.user_id
     )
     salida = db.scalar(stmt)
 
@@ -835,7 +837,7 @@ def patch_salida(
     cambios = exit_patch.model_dump(exclude_unset=True)
     detalles = cambios.get("detalle_salida")
 
-    productos = []
+    productos = {}
     cantidades_solicitadas = {}
 
     if detalles is not None:
@@ -868,17 +870,25 @@ def patch_salida(
                 )
 
             cantidades_solicitadas[detalle["producto_id"]] = cantidad_total
-            productos.append(detalle)
+            productos[producto.producto_id] = producto
 
         for detalle_existente in list(salida.detalle_salida):
             db.delete(detalle_existente)
 
-        for detalle in productos:
+        for detalle in detalles:
+            producto = productos[detalle["producto_id"]]
+
+            precio_unitario = detalle["precio_unitario"]
+
+            if precio_unitario is None:
+                precio_unitario = producto.precio_venta
+
             db_detalle = models.DetalleSalida(
                 producto_id=detalle["producto_id"],
                 cantidad=detalle["cantidad"],
-                precio_unitario=detalle["precio_unitario"]
+                precio_unitario=precio_unitario
             )
+
             salida.detalle_salida.append(db_detalle)
 
     db.commit()
@@ -893,10 +903,11 @@ def patch_salida(
 )
 def entry_confirm(
     db: Annotated[Session, Depends(get_db)],
-    entry_id: Annotated[int, Path(ge=1)]
+    entry_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.EntradaInventario).where(
-        models.EntradaInventario.entradainv_id == entry_id
+        models.EntradaInventario.entradainv_id == entry_id, models.EntradaInventario.user_id == current_user.user_id
     )
     entrada_existente = db.scalar(stmt)
 
@@ -973,10 +984,11 @@ def entry_confirm(
 )
 def exit_confirm(
     db: Annotated[Session, Depends(get_db)],
-    exit_id: Annotated[int, Path(ge=1)]
+    exit_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.SalidaInventario).where(
-        models.SalidaInventario.salidainv_id == exit_id
+        models.SalidaInventario.salidainv_id == exit_id, models.SalidaInventario.user_id == current_user.user_id
     )
     salida_existente = db.scalar(stmt)
 

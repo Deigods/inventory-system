@@ -92,7 +92,7 @@ class SalidaInventario(Base):
 
     salidainv_id : Mapped[int] = mapped_column(primary_key = True, index = True)
     user_id : Mapped[int] = mapped_column(ForeignKey("usuarios.user_id"), nullable = False)
-    estado : Mapped[str] = mapped_column(String(30), default = "borrador")
+    estado : Mapped[str] = mapped_column(String(30), default = "pendiente")
     fecha : Mapped[datetime] = mapped_column(DateTime, default = datetime.now, nullable = False)
 
     owner : Mapped["Usuario"] = relationship(back_populates = "salida_inventario")

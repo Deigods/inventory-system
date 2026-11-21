@@ -6,7 +6,7 @@ DB_NAME = "sqlite:///./inventory.db"
 
 engine = create_engine(
     DB_NAME,
-    connect_args = {"check_same_thread" : True}
+    connect_args = {"check_same_thread" : False}
 )
 
 SessionLocal = sessionmaker(autocommit = False, autoflush = False, bind = engine)

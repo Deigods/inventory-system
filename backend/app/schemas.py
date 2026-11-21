@@ -68,14 +68,8 @@ class ProviderCreate(ProviderBase):
     pass
 
 
-class ProviderUpdate(BaseModel):
-    razon_social: str = Field(min_length=4, max_length=50)
-    rut: str = Field(min_length=10)
-    email: EmailStr
-
-    _clean_text = field_validator("razon_social", mode="before")(
-        ProviderBase.capitalize
-    )
+class ProviderUpdate(ProviderBase):
+    pass
 
 class ProviderPatch(BaseModel):
     activo: bool
@@ -100,12 +94,8 @@ class CategoryBase(BaseModel):
             return valor.strip().capitalize()
         return valor
 
-class CategoryUpdate(BaseModel):
-    categoria_producto: str = Field(min_length=3, max_length=60)
-
-    _clean_text = field_validator("categoria_producto", mode="before")(
-        CategoryBase.capitalize
-    )
+class CategoryUpdate(CategoryBase):
+    pass
 
 class CategoryPatch(BaseModel):
     activo: bool
