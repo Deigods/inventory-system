@@ -885,3 +885,174 @@ def patch_salida(
     db.refresh(salida)
 
     return salida
+
+@app.post(
+    "/entrys/{entry_id}/confirm/",
+    response_model = schemas.EntryResponse,
+    status_code = status.HTTP_200_OK
+)
+def entry_confirm(
+    db: Annotated[Session, Depends(get_db)],
+    entry_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.EntradaInventario).where(
+        models.EntradaInventario.entradainv_id == entry_id
+    )
+    entrada_existente = db.scalar(stmt)
+
+    if not entrada_existente:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Entrada no encontrada"
+        )
+
+    if entrada_existente.estado != "pendiente":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La entrada no está pendiente"
+        )
+
+    if not entrada_existente.detalle_entrada:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede confirmar una entrada sin detalles"
+        )
+
+    try:
+        # Primera fase: validar todos los productos
+        productos = []
+
+        for detalle in entrada_existente.detalle_entrada:
+            stmt = select(models.Producto).where(
+                models.Producto.producto_id == detalle.producto_id
+            )
+            producto = db.scalar(stmt)
+
+            if not producto:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Producto {detalle.producto_id} no encontrado"
+                )
+
+            if not producto.activo:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Producto {detalle.producto_id} no activo"
+                )
+
+            productos.append((producto, detalle.cantidad))
+
+        # Segunda fase: actualizar stock
+        for producto, cantidad in productos:
+            producto.stock_actual += cantidad
+
+        # Confirmar entrada
+        entrada_existente.estado = "confirmada"
+
+        db.commit()
+        db.refresh(entrada_existente)
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error interno al confirmar la entrada"
+        )
+
+    return entrada_existente
+
+
+@app.post(
+    "/exits/{exit_id}/confirm/",
+    response_model=schemas.ExitResponse,
+    status_code=status.HTTP_200_OK
+)
+def exit_confirm(
+    db: Annotated[Session, Depends(get_db)],
+    exit_id: Annotated[int, Path(ge=1)]
+):
+    stmt = select(models.SalidaInventario).where(
+        models.SalidaInventario.salidainv_id == exit_id
+    )
+    salida_existente = db.scalar(stmt)
+
+    if not salida_existente:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Salida no encontrada"
+        )
+
+    if salida_existente.estado != "pendiente":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="La salida no está pendiente"
+        )
+
+    if not salida_existente.detalle_salida:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede confirmar una salida sin detalles"
+        )
+
+    try:
+        # Primera fase: validar todos los productos
+        productos = []
+        cantidades_solicitadas = {}
+
+        for detalle in salida_existente.detalle_salida:
+            stmt = select(models.Producto).where(
+                models.Producto.producto_id == detalle.producto_id
+            )
+            producto = db.scalar(stmt)
+
+            if not producto:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=f"Producto {detalle.producto_id} no encontrado"
+                )
+
+            if not producto.activo:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Producto {detalle.producto_id} no activo"
+                )
+
+            cantidad_total = cantidades_solicitadas.get(
+                detalle.producto_id, 0
+            ) + detalle.cantidad
+
+            if producto.stock_actual < cantidad_total:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Stock insuficiente para el producto {detalle.producto_id}. Disponible: {producto.stock_actual}, solicitado: {cantidad_total}"
+                )
+
+            cantidades_solicitadas[detalle.producto_id] = cantidad_total
+            productos.append((producto, detalle.cantidad))
+
+        # Segunda fase: descontar stock
+        for producto, cantidad in productos:
+            producto.stock_actual -= cantidad
+
+        # Completar salida
+        salida_existente.estado = "completada"
+
+        db.commit()
+        db.refresh(salida_existente)
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error interno al confirmar la salida"
+        )
+
+    return salida_existente

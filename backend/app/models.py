@@ -46,8 +46,8 @@ class Producto(Base):
     nombre_producto : Mapped[str] = mapped_column(String(60), nullable = False)
     categoria_id : Mapped[int] = mapped_column(ForeignKey("categorias.categoria_id"), nullable = False)
     sku : Mapped[str] = mapped_column(String(100), nullable = False)
-    descripcion : Mapped[str] = mapped_column(String(100))
-    activo : Mapped[bool] = mapped_column(Boolean, default = True)
+    descripcion : Mapped[str | None] = mapped_column(String(100), nullable = True)
+    activo : Mapped[bool] = mapped_column(Boolean, default = True, nullable = False)
     precio_compra : Mapped[float] = mapped_column(Numeric(10, 2), nullable = False)
     precio_venta : Mapped[float] = mapped_column(Numeric(10, 2), nullable = False)
     stock_minimo : Mapped[int] = mapped_column(nullable = False)
@@ -64,12 +64,12 @@ class EntradaInventario(Base):
 
     entradainv_id : Mapped[int] = mapped_column(primary_key = True, index = True)
     proveedor_id : Mapped[int] = mapped_column(ForeignKey("proveedores.proveedor_id"), nullable = False)
-    descripcion : Mapped[str] = mapped_column(String(100))
+    descripcion: Mapped[str | None] = mapped_column(String(100), nullable = True)
     user_id : Mapped[int] = mapped_column(ForeignKey("usuarios.user_id"), nullable = False)
     estado : Mapped[str] = mapped_column(String(30), default = "pendiente")
     fecha : Mapped[datetime] = mapped_column(DateTime, default = datetime.now, nullable = False)
-    tipo_documento : Mapped[str] = mapped_column(String(60))
-    numero_documento : Mapped[str] = mapped_column(String(60))
+    tipo_documento : Mapped[str | None] = mapped_column(String(60), nullable = True)
+    numero_documento : Mapped[str | None] = mapped_column(String(60), nullable = True)
 
     provider : Mapped["Proveedor"] = relationship(back_populates = "entrada_inventario")
     owner : Mapped["Usuario"] = relationship(back_populates = "entrada_inventario")
@@ -105,9 +105,9 @@ class DetalleSalida(Base):
     producto_id : Mapped[int] = mapped_column(ForeignKey("productos.producto_id"), nullable = False)
     salidainv_id : Mapped[int] = mapped_column(ForeignKey("salida_inventario.salidainv_id"), nullable = False)
     cantidad : Mapped[int] = mapped_column(nullable = False)
-    precio_unitario : Mapped[float] = mapped_column(Numeric(10, 2), nullable = False, default = None)
+    precio_unitario : Mapped[float] = mapped_column(Numeric(10, 2), nullable = False)
 
-    productos : Mapped["Producto"] = relationship(back_populates = "detalle_salida")
+    productos : Mapped["Producto"] = relationship(back_populates = "product_out")
     detail : Mapped["SalidaInventario"] = relationship(back_populates = "detalle_salida")
 
 class AjusteInventario(Base):
@@ -116,7 +116,7 @@ class AjusteInventario(Base):
     ajuste_id : Mapped[int] = mapped_column(primary_key = True, index = True)
     producto_id : Mapped[int] = mapped_column(ForeignKey("productos.producto_id"), nullable = False)
     user_id : Mapped[int] = mapped_column(ForeignKey("usuarios.user_id"), nullable = False)
-    motivo : Mapped[str] = mapped_column(String(60), nullable = False)
+    motivo : Mapped[str] = mapped_column(String(100), nullable = False)
     cantidad : Mapped[int] = mapped_column(nullable = False)
     fecha : Mapped[datetime] = mapped_column(DateTime, default = datetime.now, nullable = False)
 
