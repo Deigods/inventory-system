@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Annotated
+from decimal import Decimal
 
 from database import Base, engine, get_db
 from fastapi import Depends, FastAPI, HTTPException, Path, Query, status
@@ -13,8 +14,9 @@ from security import (
     get_password_hash,
     verify_password,
 )
-from sqlalchemy import select
+from sqlalchemy import select, func, case
 from sqlalchemy.orm import Session
+from fastapi.middleware.cors import CORSMiddleware
 
 @asynccontextmanager
 async def lifespan(app : FastAPI):
@@ -22,6 +24,14 @@ async def lifespan(app : FastAPI):
     yield
 
 app = FastAPI(title = "Inventory proyect", lifespan = lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.post(
     "/users/",
@@ -1068,3 +1078,40 @@ def exit_confirm(
         )
 
     return salida_existente
+
+@app.get(
+    "/dashboard/",
+    response_model = schemas.Dashboard,
+    status_code = status.HTTP_200_OK
+)
+def get_dashboard(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+    p = models.Producto
+
+    es_agotado = (p.stock_actual <= 0)
+    es_stock_bajo = (p.stock_actual > 0) & (p.stock_actual <= p.stock_minimo)
+    es_stock_sano = (p.stock_actual > p.stock_minimo)
+
+    stmt = select(
+        func.count(p.producto_id).label("total_productos"),
+        func.sum(case((es_agotado, 1), else_ = 0)).label("agotados"),
+        func.sum(case((es_stock_bajo, 1), else_ = 0)).label("stock_bajo"),
+        func.sum(case((es_stock_sano, 1), else_ = 0)).label("stock_sano"),
+        func.coalesce(
+            func.sum(p.stock_actual * p.precio_compra),
+            0,
+        ).label("valor_inventario"),
+        ).where(p.activo.is_(True), models.Usuario.user_id == current_user.user_id)
+
+    row = db.execute(stmt).one()
+    valor = Decimal(str(row.valor_inventario or 0))
+
+    return {
+        "total_productos": row.total_productos,
+        "stock_sano": row.stock_sano,
+        "stock_bajo": row.stock_bajo,
+        "agotados": row.agotados,
+        "valor_inventario": round(valor, 2),
+    }

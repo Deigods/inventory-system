@@ -274,6 +274,15 @@ class PriceHistoryResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+# DASHBOARD
+
+class Dashboard(BaseModel):
+    total_productos: int
+    stock_sano: int
+    stock_bajo: int
+    agotados: int
+    valor_inventario: float
+
 EntryPatch.model_rebuild()
 ExitPatch.model_rebuild()
 EntryResponse.model_rebuild()
