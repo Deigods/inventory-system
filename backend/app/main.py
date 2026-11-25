@@ -354,21 +354,27 @@ def update_category(
 
 @app.post(
     "/products/",
-    response_model = schemas.ProductResponse,
-    status_code = status.HTTP_201_CREATED
+    response_model=schemas.ProductResponse,
+    status_code=status.HTTP_201_CREATED
 )
 def post_product(
     db: Annotated[Session, Depends(get_db)],
-    product: schemas.ProductCreate
+    product: schemas.ProductCreate,
+    current_user: Annotated[
+        models.Usuario,
+        Depends(get_current_user)
+    ]
 ):
     category_already_exists = db.scalar(
-        select(models.Categoria).where(models.Categoria.categoria_id == product.categoria_id)
+        select(models.Categoria).where(
+            models.Categoria.categoria_id == product.categoria_id
+        )
     )
 
     if not category_already_exists:
         raise HTTPException(
-            status_code = status.HTTP_404_NOT_FOUND,
-            detail = "Categoría no existe"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Categoría no existe"
         )
 
     if not category_already_exists.activo:
@@ -376,19 +382,22 @@ def post_product(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Categoría no está activa"
         )
-    
+
     product_already_used = db.scalar(
-        select(models.Producto).where(models.Producto.sku == product.sku)
+        select(models.Producto).where(
+            models.Producto.sku == product.sku
+        )
     )
 
     if product_already_used:
         raise HTTPException(
-            status_code = status.HTTP_400_BAD_REQUEST,
-            detail = "Sku de producto ya registrado"
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Sku de producto ya registrado"
         )
 
     data_product = product.model_dump()
     db_product = models.Producto(**data_product)
+
     db.add(db_product)
     db.commit()
     db.refresh(db_product)

@@ -2,12 +2,15 @@ import { useState } from "react";
 import api from "../services/api";
 
 export default function Login({ onLoginSuccess }) {
-
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [error, setError] = useState("")
+    const [loading, setLoading] = useState(false)
 
     const handleSubmit = async (event) => {
         event.preventDefault();
+        setError("");
+        setLoading(true)
         
         const formData = new URLSearchParams();
         formData.append("username", email);
@@ -17,9 +20,11 @@ export default function Login({ onLoginSuccess }) {
             const response = await api.post("/auth/token", formData);
             localStorage.setItem("access_token", response.data.access_token);
             onLoginSuccess()
-            console.log(response.data)
         } catch (error) {
-            console.error(error.response?.data || error.message)
+            const mensaje = error.response?.data?.detail || "Correo o contraseña incorrectos";
+            setError(mensaje)
+        } finally {
+            setLoading(false);
         }
     }
 
@@ -44,8 +49,10 @@ export default function Login({ onLoginSuccess }) {
                     onChange={(event) => setPassword(event.target.value)}
                 />
 
-                <button type="submit">
-                    Iniciar sesión
+                {error && <p style={{ color: "red" }}>{error}</p>}
+
+                <button type="submit" disabled={loading}>
+                    {loading ? "Iniciando sesión..." : "Iniciar sesión"}
                 </button>
 
             </form>

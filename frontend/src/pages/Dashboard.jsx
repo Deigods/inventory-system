@@ -24,16 +24,20 @@ function ProductCard({total_productos, stock_sano, stock_bajo, agotados, valor_i
 }
 
 export default function Dashboard() {
-    const [inventory, setInventory] = useState({})
+    const [inventory, setInventory] = useState({});
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(() => {
         async function cargarDatos(){
+            setError("");
             try {
                 const response = await api.get("/dashboard/")
                 setInventory(response.data)
             } catch(error) {
                 console.log(error)
+                const mensaje = "Error al cargar los datos del dashboard"
+                setError(mensaje)
             } finally {
                 setLoading(false);
             }
@@ -47,6 +51,8 @@ export default function Dashboard() {
             <ProductPanel>
                 {loading ? (
                     <p>Cargando resumen...</p>
+                ) : error ? (
+                    <p style={{ color: "red" }}>{error}</p>
                 ) : (
                     <ProductCard
                         total_productos={inventory.total_productos}
