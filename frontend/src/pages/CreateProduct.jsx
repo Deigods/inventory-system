@@ -2,7 +2,7 @@ import { useState } from "react";
 import api from "../services/api";
 import ProductForm from "../components/ProductForm";
 
-export default function CreateProduct( ) {
+export default function CreateProduct() {
     const [error, setError] = useState("")
     const [loading, setLoading] = useState(false)
     const [success, setSuccess] = useState("")

@@ -2,6 +2,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import ProductList from "./pages/Products";
 import CreateProduct from "./pages/CreateProduct";
+import UpdateProduct from "./pages/UpdateProduct";
 import { useState } from "react";
 
 export default function App() {
@@ -13,7 +14,7 @@ export default function App() {
   }
 
   return <>
-    <CreateProduct />
+    <UpdateProduct />
     <button onClick = {() => {localStorage.removeItem("access_token"); setIsAutenticated(false);}}>Cerrar sesión</button>
   </>
 }
