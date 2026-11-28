@@ -1,0 +1,63 @@
+import { useState, useEffect } from "react";
+import CategoryForm from "../components/CategoryForm";
+import api from "../services/api";
+
+export default function UpdateCategory() {
+    const [error, setError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [cargandoCategoria, setCargandoCategoria] = useState(true);
+    const [success, setSuccess] = useState("");
+    const [categoria, setCategoria] = useState("")
+
+    const categoriaId = 1;
+
+    useEffect(() => {
+        async function cargarDatos() {
+            try {
+                const response = await api.get(`/category/${categoriaId}`);
+                setCategoria(response.data);
+            } catch (error) {
+                setError(error.response?.data?.detail || "Error al obtener la categoría");
+            } finally {
+                setCargandoCategoria(false);
+            }
+        }
+
+        cargarDatos();
+    }, []);
+
+    const modificarCategoria = async (datos) => {
+        setError("");
+        setSuccess("");
+        setLoading(true);
+
+        try {
+            const response = await api.put(`/category/${categoriaId}`, datos);
+            setSuccess("Categoría modificada correctamente!");
+            console.log(response.data)
+        } catch {
+            const mensaje = "Error al modificar la categoría";
+            setError(mensaje);
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    if (cargandoCategoria) {
+        return <p>Cargando producto...</p>;
+    }
+
+    if (!categoria) {
+        return <p>{error || "No se pudo cargar la categoría"}</p>;
+    }
+
+    return (
+        <CategoryForm
+            onSubmit = {modificarCategoria}
+            error = {error}
+            loading = {loading}
+            success = {success}
+            modo = "actualizar"
+        />
+    )
+}

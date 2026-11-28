@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+}
+
+h1, h2, h3, h4 {
+    font-family: 'Manrope', sans-serif;
+    font-weight: 700;
+}
+
+.title {
+    text-align: center;
+    justify-content: center;
+}
+
+.panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    padding: 16px;
+}
+
+.card {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 12px;
+    background-color: #fff;
+}
+
+
+/* Contenedor de la tabla */
+.tableContainer {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background-color: #ffffff;
+}
+
+/* Tabla */
+.dataTable {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 14px;
+}
+
+/* Encabezados */
+.dataTable thead {
+    background-color: #1e293b;
+    color: #ffffff;
+}
+
+.dataTable th {
+    padding: 14px 18px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Celdas */
+.dataTable td {
+    padding: 13px 18px;
+    border-bottom: 1px solid #e2e8f0;
+    color: #334155;
+}
+
+/* Filas alternadas */
+.dataTable tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+}
+
+/* Efecto al pasar el cursor */
+.dataTable tbody tr:hover {
+    background-color: #eff6ff;
+    transition: background-color 0.2s ease;
+}
+
+/* Última fila sin borde inferior */
+.dataTable tbody tr:last-child td {
+    border-bottom: none;
+}

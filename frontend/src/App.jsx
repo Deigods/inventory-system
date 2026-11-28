@@ -3,6 +3,10 @@ import Dashboard from "./pages/Dashboard";
 import ProductList from "./pages/Products";
 import CreateProduct from "./pages/CreateProduct";
 import UpdateProduct from "./pages/UpdateProduct";
+import CategoryList from "./pages/Categories";
+import CreateCategory from "./pages/CreateCategory";
+import UpdateCategory from "./pages/UpdateCategory";
+import Table from "./components/ui/Table";
 import { useState } from "react";
 
 export default function App() {
@@ -14,7 +18,7 @@ export default function App() {
   }
 
   return <>
-    <UpdateProduct />
+    <CategoryList />
     <button onClick = {() => {localStorage.removeItem("access_token"); setIsAutenticated(false);}}>Cerrar sesión</button>
   </>
 }
