@@ -3,53 +3,57 @@ import api from "../services/api";
 import Table from "../components/ui/Table";
 
 export default function CategoryList() {
-    const [error, setError] = useState("")
-    const [loading, setLoading] = useState(false)
-    const [success, setSuccess] = useState(false)
-    const [category, setCategory] = useState([])
+    const [error, setError] = useState("");
+    const [actionError, setActionError] = useState("");
+    const [loading, setLoading] = useState(false);
+    const [updatingId, setUpdatingId] = useState(null);
+    const [category, setCategory] = useState([]);
 
     useEffect(() => {
         async function cargarDatos() {
-            setError("")
-            setLoading(true)
+            setError("");
+            setLoading(true);
             try {
-                const response = await api.get("/category/")
-                setCategory(response.data)
-                setSuccess(true)
+                const response = await api.get("/category/");
+                setCategory(response.data);
             } catch {
-                const mensaje = "Error al cargar las categorías"
-                setError(mensaje)
+                setError("Error al cargar las categorías");
             } finally {
-                setLoading(false)
+                setLoading(false);
             }
         }
-        cargarDatos()
+        cargarDatos();
     }, []);
 
     async function buttonPatch(id_categoria, activo) {
-    try {
-        const response = await api.patch(
-            `/category/${id_categoria}/status/`,
-            { activo: !activo }
-        );
+        setActionError("");
+        setUpdatingId(id_categoria);
 
-        setCategory((categoriasActuales) =>
-            categoriasActuales.map((categoria) =>
-                categoria.categoria_id === id_categoria
-                    ? { ...categoria, activo: response.data.activo }
-                    : categoria
-            )
-        );
+        try {
+            const response = await api.patch(
+                `/category/${id_categoria}/status/`,
+                { activo: !activo }
+            );
 
-    } catch (error) {
-        console.log(error.response?.data);
-        setError("No se pudo modificar el estado de la categoría");
+            setCategory((categoriasActuales) =>
+                categoriasActuales.map((categoria) =>
+                    categoria.categoria_id === id_categoria
+                        ? { ...categoria, activo: response.data.activo }
+                        : categoria
+                )
+            );
+        } catch (err) {
+            console.log(err.response?.data);
+            setActionError("No se pudo modificar el estado de la categoría");
+        } finally {
+            setUpdatingId(null);
+        }
     }
-}
 
     return (
         <>
-            <h1 className = "title">Categorías registradas</h1>
+            <h1 className="title">Categorías registradas</h1>
+
             {loading ? (
                 <p>Cargando categorías...</p>
             ) : error ? (
@@ -57,21 +61,38 @@ export default function CategoryList() {
             ) : category.length === 0 ? (
                 <p>No hay categorías registradas</p>
             ) : (
-                <Table columnas = {["ID", "Categoria", "Estado"]}>
-                    {category.map((categoria) => (
-                        <tr key = {categoria.categoria_id}>
-                            <td>{categoria.categoria_id}</td>
-                            <td>{categoria.categoria_producto}</td>
-                            <td>
-                                <button onClick={() => buttonPatch(categoria.categoria_id, categoria.activo)}>
-                                    {categoria.activo ? "Desactivar" : "Activar"}
-                                </button>
-                            </td>
-                        </tr>
-                    ))}
-                
-                </Table>
+                <>
+                    {actionError && <p style={{ color: "red" }}>{actionError}</p>}
+
+                    <Table columnas={["ID", "Categoria", "Estado"]}>
+                        {category.map((categoria) => {
+                            const estaActualizando = updatingId === categoria.categoria_id;
+
+                            return (
+                                <tr key={categoria.categoria_id}>
+                                    <td>{categoria.categoria_id}</td>
+                                    <td>{categoria.categoria_producto}</td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            disabled={estaActualizando}
+                                            onClick={() =>
+                                                buttonPatch(categoria.categoria_id, categoria.activo)
+                                            }
+                                        >
+                                            {estaActualizando
+                                                ? "Guardando..."
+                                                : categoria.activo
+                                                ? "Desactivar"
+                                                : "Activar"}
+                                        </button>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </Table>
+                </>
             )}
         </>
-    )
+    );
 }

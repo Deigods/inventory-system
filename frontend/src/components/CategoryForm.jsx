@@ -43,11 +43,11 @@ export default function CategoryForm({
       <button type="submit" disabled={loading}>
         {loading
           ? modo === "crear"
-            ? "Creando producto..."
-            : "Actualizando producto..."
+            ? "Creando categoría..."
+            : "Actualizando categoría..."
           : modo === "crear"
-            ? "Crear producto"
-            : "Actualizar producto"}
+            ? "Crear categoría"
+            : "Actualizar la categoría"}
       </button>
     </form>
   );

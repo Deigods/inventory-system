@@ -6,6 +6,8 @@ import UpdateProduct from "./pages/UpdateProduct";
 import CategoryList from "./pages/Categories";
 import CreateCategory from "./pages/CreateCategory";
 import UpdateCategory from "./pages/UpdateCategory";
+import CategoryDetail from "./pages/CategoryDetail";
+import ProductDetail from "./pages/ProductDetail";
 import Table from "./components/ui/Table";
 import { useState } from "react";
 
@@ -18,7 +20,7 @@ export default function App() {
   }
 
   return <>
-    <CategoryList />
+    <ProductDetail />
     <button onClick = {() => {localStorage.removeItem("access_token"); setIsAutenticated(false);}}>Cerrar sesión</button>
   </>
 }
