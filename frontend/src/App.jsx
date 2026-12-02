@@ -9,7 +9,9 @@ import UpdateCategory from "./pages/UpdateCategory";
 import CategoryDetail from "./pages/CategoryDetail";
 import ProductDetail from "./pages/ProductDetail";
 import ProviderList from "./pages/Providers";
-import Table from "./components/ui/Table";
+import CreateProvider from "./pages/CreateProvider";
+import UpdateProvider from "./pages/UpdateProvider";
+import ProviderDetail from "./pages/ProviderDetail";
 import { useState } from "react";
 
 export default function App() {
@@ -21,7 +23,7 @@ export default function App() {
   }
 
   return <>
-    <ProviderList />
+    <ProviderDetail />
     <button onClick = {() => {localStorage.removeItem("access_token"); setIsAutenticated(false);}}>Cerrar sesión</button>
   </>
 }
