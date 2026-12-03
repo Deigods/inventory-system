@@ -12,6 +12,9 @@ import ProviderList from "./pages/Providers";
 import CreateProvider from "./pages/CreateProvider";
 import UpdateProvider from "./pages/UpdateProvider";
 import ProviderDetail from "./pages/ProviderDetail";
+import EntryList from "./pages/Entrys";
+import EntryDetail from "./pages/EntryDetail";
+import CreateEntry from "./pages/CreateEntry";
 import { useState } from "react";
 
 export default function App() {
@@ -23,7 +26,7 @@ export default function App() {
   }
 
   return <>
-    <ProviderDetail />
+    <CreateEntry />
     <button onClick = {() => {localStorage.removeItem("access_token"); setIsAutenticated(false);}}>Cerrar sesión</button>
   </>
 }

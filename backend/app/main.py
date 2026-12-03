@@ -601,7 +601,7 @@ def get_entrys(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.EntradaInventario).where(
-        models.EntradaInventario.user_id == current_user.user_id
+        models.EntradaInventario.user_id
     )
     resultado = db.scalars(stmt).all()
 
@@ -617,7 +617,7 @@ def get_entrys_id(
     entry_id: Annotated[int, Path(ge=1)],
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.EntradaInventario).where(models.EntradaInventario.entradainv_id == entry_id, models.EntradaInventario.user_id == current_user.user_id)
+    stmt = select(models.EntradaInventario).where(models.EntradaInventario.entradainv_id == entry_id)
     entrada = db.scalar(stmt)
 
     if not entrada:
