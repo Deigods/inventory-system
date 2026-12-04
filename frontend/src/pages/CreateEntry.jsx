@@ -8,15 +8,16 @@ export default function CreateEntry() {
     const [success, setSuccess] = useState("");
 
     const [proveedor, setProveedor] = useState([]);
-    const [selectProveedor, setSelectProveedor] = useState("")
+    const [selectProveedor, setSelectProveedor] = useState("");
     const [producto, setProducto] = useState([]);
-    const [selectProducto, setSelectProducto] = useState("")
+    const [selectProducto, setSelectProducto] = useState("");
 
     const [documento, setDocumento] = useState("");
-    const [numeroDocumento, setNumeroDocumento] = useState("")
+    const [numeroDocumento, setNumeroDocumento] = useState("");
 
-    const [cantidad, setCantidad] = useState("")
-    const [costo, setCosto] = useState("")
+    const [cantidad, setCantidad] = useState("");
+    const [costo, setCosto] = useState("");
+    const [descripcion, setDescripcion] = useState("");
 
     const [detalles, setDetalles] = useState([]);
 
@@ -25,50 +26,81 @@ export default function CreateEntry() {
         0
     );
 
-    const objeto = {
-        "proveedor_id" : Number(selectProveedor),
-        "tipo_documento" : documento,
-        "numero_documento" : numeroDocumento
-    }
+    const datosEntrada = {
+        proveedor_id: Number(selectProveedor),
+        descripcion: descripcion,
+        tipo_documento: documento,
+        numero_documento: numeroDocumento,
+        detalle_entrada: detalles
+    };
 
     const handleSubmit = async (e) => {
-        e.preventDefault()
-        setLoading(true)
+        if (e) e.preventDefault();
+        setError("");
+        setSuccess("");
+
+        if (detalles.length === 0) {
+            setError("Debes agregar al menos un producto a la entrada");
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            const response = await api.post("/entrys/", datosEntrada);
+            console.log(response.data);
+
+            setSuccess("Entrada registrada correctamente");
+
+            setSelectProveedor("");
+            setDescripcion("");
+            setDocumento("");
+            setNumeroDocumento("");
+            setSelectProducto("");
+            setCantidad("");
+            setCosto("");
+            setDetalles([]);
+
+        } catch {
+            setError("Error al registrar la entrada");
+        } finally {
+            setLoading(false);
+        }
     };
 
     useEffect(() => {
         async function cargarProveedores() {
-            setLoading(true)
+            setLoading(true);
             try {
-                const response = await api.get("/providers/")
-                setProveedor(response.data)
-            } catch{
-                const mensaje = "Error al obtener los proveedores"
-                setError(mensaje)
-            } finally{
-                setLoading(false)
+                const response = await api.get("/providers/");
+                setProveedor(response.data);
+            } catch {
+                setError("Error al obtener los proveedores");
+            } finally {
+                setLoading(false);
             }
         }
-        cargarProveedores()
-    }, [])
+        cargarProveedores();
+    }, []);
 
     useEffect(() => {
         async function cargarProductos() {
-            setLoading(true)
+            setLoading(true);
             try {
-                const response = await api.get("/products/")
-                setProducto(response.data)
-            } catch{
-                const mensaje = "Error al obtener los productos"
-                setError(mensaje)
-            } finally{
-                setLoading(false)
+                const response = await api.get("/products/");
+                setProducto(response.data);
+            } catch {
+                setError("Error al obtener los productos");
+            } finally {
+                setLoading(false);
             }
         }
-        cargarProductos()
-    }, [])
+        cargarProductos();
+    }, []);
 
     const agregarProducto = () => {
+        setSuccess("");
+
         if (!selectProveedor) {
             setError("Primero debes seleccionar un proveedor");
             return;
@@ -80,7 +112,7 @@ export default function CreateEntry() {
         }
 
         setError("");
-    
+
         const nuevoDetalle = {
             producto_id: Number(selectProducto),
             cantidad: Number(cantidad),
@@ -103,15 +135,20 @@ export default function CreateEntry() {
     };
 
     const eliminarProducto = (id) => {
+        setError("");
         setDetalles(detalles.filter(
             (item) => item.producto_id !== id
         ));
     };
 
-    return(
+    return (
         <>
+            {error && <p style={{ color: "red" }}>{error}</p>}
+            {success && <p style={{ color: "green" }}>{success}</p>}
+
             <form onSubmit={handleSubmit}>
                 <h2>Información general de la entrada</h2>
+
                 <div>
                     <label>Proveedor</label>
                     <select
@@ -128,6 +165,17 @@ export default function CreateEntry() {
                         ))}
                     </select>
                 </div>
+
+                <div>
+                    <label>Descripción</label>
+                    <input
+                        type="text"
+                        required
+                        value={descripcion}
+                        onChange={(e) => setDescripcion(e.target.value)}
+                    />
+                </div>
+
                 <div>
                     <label>Tipo de documento</label>
                     <input
@@ -137,6 +185,7 @@ export default function CreateEntry() {
                         onChange={(e) => setDocumento(e.target.value)}
                     />
                 </div>
+
                 <div>
                     <label>Número de documento</label>
                     <input
@@ -146,7 +195,9 @@ export default function CreateEntry() {
                         onChange={(e) => setNumeroDocumento(e.target.value)}
                     />
                 </div>
+
                 <h2>Productos de la entrada</h2>
+
                 <div>
                     <label>Producto</label>
                     <select
@@ -161,6 +212,7 @@ export default function CreateEntry() {
                             </option>
                         ))}
                     </select>
+
                     <div>
                         <label>Cantidad</label>
                         <input
@@ -170,6 +222,7 @@ export default function CreateEntry() {
                             onChange={(e) => setCantidad(e.target.value)}
                         />
                     </div>
+
                     <div>
                         <label>Costo unitario</label>
                         <input
@@ -179,12 +232,21 @@ export default function CreateEntry() {
                             onChange={(e) => setCosto(e.target.value)}
                         />
                     </div>
-                    <div><p>Subtotal: {cantidad*costo}</p></div>
+
+                    <div>
+                        <p>Subtotal: {cantidad * costo}</p>
+                    </div>
                 </div>
+
                 <button type="button" onClick={agregarProducto}>
                     Agregar producto
                 </button>
+
+                <button type="submit" disabled={loading}>
+                    {loading ? "Registrando..." : "Registrar entrada"}
+                </button>
             </form>
+
             <Table columnas={["Producto", "Cantidad", "Costo unitario", "Acciones"]}>
                 {detalles.map((item) => {
                     const productoEncontrado = producto.find(
@@ -196,12 +258,20 @@ export default function CreateEntry() {
                             <td>{productoEncontrado?.nombre_producto}</td>
                             <td>{item.cantidad}</td>
                             <td>{item.costo_unitario}</td>
-                            <td><button type="button" onClick={() => eliminarProducto(item.producto_id)}>Eliminar</button></td>
+                            <td>
+                                <button
+                                    type="button"
+                                    onClick={() => eliminarProducto(item.producto_id)}
+                                >
+                                    Eliminar
+                                </button>
+                            </td>
                         </tr>
                     );
                 })}
             </Table>
+
             <h3>Total de la entrada: ${totalEntrada.toLocaleString("es-CL")}</h3>
         </>
-    )
+    );
 }

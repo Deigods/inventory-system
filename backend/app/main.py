@@ -797,9 +797,7 @@ def get_exits(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.SalidaInventario).where(
-        models.SalidaInventario.user_id == current_user.user_id
-    )
+    stmt = select(models.SalidaInventario)
     resultado = db.scalars(stmt).all()
 
     return resultado
