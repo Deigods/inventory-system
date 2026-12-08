@@ -61,8 +61,12 @@ export default function CreateEntry() {
             setCosto("");
             setDetalles([]);
 
-        } catch {
-            setError("Error al registrar la entrada");
+        } catch (error) {
+            console.log("Error completo:", error);
+            console.log("Respuesta del backend:", error.response?.data);
+            setError(
+                error.response?.data?.detail || "Error al registrar la entrada"
+            );
         } finally {
             setLoading(false);
         }
@@ -201,7 +205,6 @@ export default function CreateEntry() {
                 <div>
                     <label>Producto</label>
                     <select
-                        required
                         value={selectProducto}
                         onChange={(e) => setSelectProducto(e.target.value)}
                     >
@@ -217,7 +220,6 @@ export default function CreateEntry() {
                         <label>Cantidad</label>
                         <input
                             type="number"
-                            required
                             value={cantidad}
                             onChange={(e) => setCantidad(e.target.value)}
                         />
@@ -227,7 +229,6 @@ export default function CreateEntry() {
                         <label>Costo unitario</label>
                         <input
                             type="number"
-                            required
                             value={costo}
                             onChange={(e) => setCosto(e.target.value)}
                         />

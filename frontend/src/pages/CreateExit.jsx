@@ -125,7 +125,6 @@ export default function CreateExit() {
                 <div>
                     <label>Producto</label>
                     <select
-                        required
                         value={selectProducto}
                         onChange={(e) => setSelectProducto(e.target.value)}
                     >
@@ -145,8 +144,6 @@ export default function CreateExit() {
                             )}
                         </label>
                         <input
-                            type="number"
-                            required
                             min={1}
                             max={productoSeleccionado?.stock_actual ?? undefined}
                             value={cantidad}

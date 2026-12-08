@@ -608,7 +608,7 @@ def get_entrys(
     return resultado
 
 @app.get(
-    "/entrys/{entry_id}",
+    "/entrys/{entry_id}/",
     response_model = schemas.EntryResponse,
     status_code = status.HTTP_200_OK
 )
@@ -640,7 +640,8 @@ def patch_entrada(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.EntradaInventario).where(
-        models.EntradaInventario.entradainv_id == entry_id, models.EntradaInventario.user_id == current_user.user_id
+        models.EntradaInventario.entradainv_id == entry_id,
+        models.EntradaInventario.user_id == current_user.user_id
     )
     entry = db.scalar(stmt)
 
@@ -659,6 +660,7 @@ def patch_entrada(
     cambios = entry_patch.model_dump(exclude_unset=True)
     detalles = cambios.pop("detalle_entrada", None)
 
+    # Validar proveedor si se está modificando
     if "proveedor_id" in cambios:
         stmt = select(models.Proveedor).where(
             models.Proveedor.proveedor_id == cambios["proveedor_id"]
@@ -677,6 +679,7 @@ def patch_entrada(
                 detail="Proveedor no activo"
             )
 
+    # Validar productos si se están modificando los detalles
     productos = []
 
     if detalles is not None:
@@ -700,23 +703,34 @@ def patch_entrada(
 
             productos.append(detalle)
 
-    for campo, valor in cambios.items():
-        setattr(entry, campo, valor)
+    # Aplicar cambios
+    try:
+        for campo, valor in cambios.items():
+            setattr(entry, campo, valor)
 
-    if detalles is not None:
-        for detalle_existente in list(entry.detalle_entrada):
-            db.delete(detalle_existente)
+        if detalles is not None:
+            # Eliminar detalles anteriores
+            entry.detalle_entrada.clear()
 
-        for detalle in productos:
-            db_detalle = models.DetalleEntrada(
-                producto_id = detalle["producto_id"],
-                cantidad = detalle["cantidad"],
-                costo_unitario = detalle["costo_unitario"]
-            )
-            entry.detalle_entrada.append(db_detalle)
+            # Agregar nuevos detalles
+            for detalle in productos:
+                db_detalle = models.DetalleEntrada(
+                    producto_id=detalle["producto_id"],
+                    cantidad=detalle["cantidad"],
+                    costo_unitario=detalle["costo_unitario"]
+                )
 
-    db.commit()
-    db.refresh(entry)
+                entry.detalle_entrada.append(db_detalle)
+
+        db.commit()
+        db.refresh(entry)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error interno al modificar la entrada"
+        )
 
     return entry
 
@@ -803,7 +817,7 @@ def get_exits(
     return resultado
 
 @app.get(
-    "/exits/{exit_id}",
+    "/exits/{exit_id}/",
     response_model = schemas.ExitResponse,
     status_code = status.HTTP_200_OK
 )
@@ -835,7 +849,8 @@ def patch_salida(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.SalidaInventario).where(
-        models.SalidaInventario.salidainv_id == exit_id, models.SalidaInventario.user_id == current_user.user_id
+        models.SalidaInventario.salidainv_id == exit_id,
+        models.SalidaInventario.user_id == current_user.user_id
     )
     salida = db.scalar(stmt)
 
@@ -857,7 +872,18 @@ def patch_salida(
     productos = {}
     cantidades_solicitadas = {}
 
+    # Validar productos y stock
     if detalles is not None:
+        # Recuperar cantidades anteriores de la salida
+        cantidades_anteriores = {}
+
+        for item in salida.detalle_salida:
+            producto_id = item.producto_id
+
+            cantidades_anteriores[producto_id] = (
+                cantidades_anteriores.get(producto_id, 0) + item.cantidad
+            )
+
         for detalle in detalles:
             stmt = select(models.Producto).where(
                 models.Producto.producto_id == detalle["producto_id"]
@@ -889,29 +915,42 @@ def patch_salida(
             cantidades_solicitadas[detalle["producto_id"]] = cantidad_total
             productos[producto.producto_id] = producto
 
-        for detalle_existente in list(salida.detalle_salida):
-            db.delete(detalle_existente)
+        # Aplicar cambios
+        try:
+            if detalles is not None:
+                # Eliminar detalles anteriores
+                salida.detalle_salida.clear()
 
-        for detalle in detalles:
-            producto = productos[detalle["producto_id"]]
+                # Agregar los nuevos detalles
+                for detalle in detalles:
+                    producto = productos[detalle["producto_id"]]
 
-            precio_unitario = detalle["precio_unitario"]
+                    db_detalle = models.DetalleSalida(
+                        producto_id=detalle["producto_id"],
+                        cantidad=detalle["cantidad"],
+                        precio_unitario=detalle["precio_unitario"]
+                    )
 
-            if precio_unitario is None:
-                precio_unitario = producto.precio_venta
+                    salida.detalle_salida.append(db_detalle)
 
-            db_detalle = models.DetalleSalida(
-                producto_id=detalle["producto_id"],
-                cantidad=detalle["cantidad"],
-                precio_unitario=precio_unitario
+            print("ID salida antes del commit:", salida.salidainv_id)
+            print("Cantidad de detalles:", len(salida.detalle_salida))
+
+            db.commit()
+            db.refresh(salida)
+
+            print("ID salida después del commit:", salida.salidainv_id)
+
+        except Exception as error:
+            db.rollback()
+            print("Error al modificar salida:", error)
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Error interno al modificar la salida"
             )
 
-            salida.detalle_salida.append(db_detalle)
+        return salida
 
-    db.commit()
-    db.refresh(salida)
-
-    return salida
 
 @app.post(
     "/entrys/{entry_id}/confirm/",

@@ -73,7 +73,10 @@ class EntradaInventario(Base):
 
     provider : Mapped["Proveedor"] = relationship(back_populates = "entrada_inventario")
     owner : Mapped["Usuario"] = relationship(back_populates = "entrada_inventario")
-    detalle_entrada : Mapped[list["DetalleEntrada"]] = relationship(back_populates = "detail")
+    detalle_entrada: Mapped[list["DetalleEntrada"]] = relationship(
+        back_populates="detail",
+        cascade="all, delete-orphan"
+    )
 
 class DetalleEntrada(Base):
     __tablename__ = "detalle_entrada"
@@ -96,7 +99,10 @@ class SalidaInventario(Base):
     fecha : Mapped[datetime] = mapped_column(DateTime, default = datetime.now, nullable = False)
 
     owner : Mapped["Usuario"] = relationship(back_populates = "salida_inventario")
-    detalle_salida : Mapped[list["DetalleSalida"]] = relationship(back_populates = "detail")
+    detalle_salida: Mapped[list["DetalleSalida"]] = relationship(
+        back_populates="detail",
+        cascade="all, delete-orphan"
+    )
 
 class DetalleSalida(Base):
     __tablename__ = "detalle_salida"
