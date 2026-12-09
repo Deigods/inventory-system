@@ -7,6 +7,7 @@ export default function ExitList() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [exit, setExit] = useState([]);
+    const [procesando, setProcesando] = useState(false);
 
     useEffect(() => {
         async function cargarDatos() {
@@ -25,6 +26,54 @@ export default function ExitList() {
 
         cargarDatos();
     }, []);
+
+    async function confirmarSalida(id) {
+        setError("");
+
+        if (!window.confirm("¿Estás seguro de confirmar esta salida?")) {
+            return;
+        }
+        
+        setProcesando(true);
+
+        try {
+            const response = await api.post(`/exits/${id}/confirm/`);
+            setExit(prev =>
+                prev.map(item =>
+                    item.salidainv_id === id ? response.data : item
+                )
+            );
+
+        } catch {
+            setError("Error al confirmar la salida");
+        } finally {
+            setProcesando(false);
+        }
+    }
+
+    async function anularSalida(id) {
+        setError("");
+
+        if (!window.confirm("¿Estás seguro de anular esta salida?")) {
+            return;
+        }
+
+        setProcesando(true);
+
+        try {
+            const response = await api.post(`/exits/${id}/cancel/`);
+            setExit(prev =>
+                prev.map(item =>
+                    item.salidainv_id === id ? response.data : item
+                )
+            );
+
+        } catch {
+            setError("Error al anular la salida");
+        } finally {
+            setProcesando(false);
+        }
+    }
 
     return (
         <>
@@ -59,7 +108,9 @@ export default function ExitList() {
                         "Producto",
                         "Cantidad",
                         "Precio unitario",
-                        "Subtotal"
+                        "Subtotal",
+                        "Estado",
+                        "Acciones"
                     ]}>
                         {exit.map((salida) =>
                             salida.detalle_salida.map((detalle) => (
@@ -74,6 +125,15 @@ export default function ExitList() {
                                     <td>
                                         {(detalle.cantidad * detalle.precio_unitario)
                                             .toLocaleString("es-CL")}
+                                    </td>
+                                    <td>{salida.estado}</td>
+                                    <td>
+                                        {salida.estado === "pendiente" && (
+                                            <div>
+                                                <button disabled={procesando} onClick={() => confirmarSalida(salida.salidainv_id)}>Confirmar</button>
+                                                <button disabled={procesando} onClick={() => anularSalida(salida.salidainv_id)}>Anular</button>
+                                            </div>
+                                        )}
                                     </td>
                                 </tr>
                             ))

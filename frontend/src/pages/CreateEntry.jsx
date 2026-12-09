@@ -174,7 +174,6 @@ export default function CreateEntry() {
                     <label>Descripción</label>
                     <input
                         type="text"
-                        required
                         value={descripcion}
                         onChange={(e) => setDescripcion(e.target.value)}
                     />

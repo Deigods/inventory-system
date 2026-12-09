@@ -1034,6 +1034,50 @@ def entry_confirm(
 
 
 @app.post(
+    "/entrys/{entry_id}/cancel/",
+    response_model=schemas.EntryResponse,
+    status_code=status.HTTP_200_OK
+)
+def entry_cancel(
+    db: Annotated[Session, Depends(get_db)],
+    entry_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+    stmt = select(models.EntradaInventario).where(
+        models.EntradaInventario.entradainv_id == entry_id,
+        models.EntradaInventario.user_id == current_user.user_id
+    )
+
+    entrada_existente = db.scalar(stmt)
+
+    if not entrada_existente:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Entrada no encontrada"
+        )
+
+    if entrada_existente.estado != "pendiente":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Solo se pueden anular entradas pendientes"
+        )
+
+    try:
+        entrada_existente.estado = "anulada"
+
+        db.commit()
+        db.refresh(entrada_existente)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error interno al anular la entrada"
+        )
+
+    return entrada_existente
+
+@app.post(
     "/exits/{exit_id}/confirm/",
     response_model=schemas.ExitResponse,
     status_code=status.HTTP_200_OK
@@ -1124,6 +1168,52 @@ def exit_confirm(
         )
 
     return salida_existente
+
+
+@app.post(
+    "/exits/{exit_id}/cancel/",
+    response_model=schemas.ExitResponse,
+    status_code=status.HTTP_200_OK
+)
+def exit_cancel(
+    db: Annotated[Session, Depends(get_db)],
+    exit_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+    stmt = select(models.SalidaInventario).where(
+        models.SalidaInventario.salidainv_id == exit_id,
+        models.SalidaInventario.user_id == current_user.user_id
+    )
+
+    salida_existente = db.scalar(stmt)
+
+    if not salida_existente:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Salida no encontrada"
+        )
+
+    if salida_existente.estado != "pendiente":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Solo se pueden anular salidas pendientes"
+        )
+
+    try:
+        salida_existente.estado = "anulada"
+
+        db.commit()
+        db.refresh(salida_existente)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error interno al anular la salida"
+        )
+
+    return salida_existente
+
 
 @app.get(
     "/dashboard/",

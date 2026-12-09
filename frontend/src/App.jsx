@@ -30,7 +30,7 @@ export default function App() {
   }
 
   return <>
-    <UpdateExit />
+    <EntryList />
     <button onClick = {() => {localStorage.removeItem("access_token"); setIsAutenticated(false);}}>Cerrar sesión</button>
   </>
 }
