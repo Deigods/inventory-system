@@ -244,16 +244,30 @@ class ExitDetailResponse(ExitDetailCreate):
 
 
 class AdjustmentCreate(BaseModel):
-    producto_id : int
-    motivo : str = Field(min_length=3, max_length = 100)
-    cantidad : int = Field(ne = 0)
+    producto_id: int
+    motivo: str = Field(min_length=3, max_length=100)
+    stock_real: int = Field(ge=0)
 
-class AdjustmentResponse(AdjustmentCreate):
-    ajuste_id : int
-    owner : UserResponse
-    ajust : ProductResponse
+class AdjustmentResponse(BaseModel):
+    ajuste_id: int
+    producto_id: int
+    user_id: int
+    motivo: str
+    cantidad: int
+    fecha: datetime
+    owner: UserResponse
+    ajust: ProductResponse
 
     model_config = ConfigDict(from_attributes=True)
+
+
+# MOVIMIENTOS
+
+
+class Movements(BaseModel):
+    tipo: str
+    cantidad: int
+    fecha: datetime
 
 
 # HISTORIAL

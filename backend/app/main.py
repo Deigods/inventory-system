@@ -464,21 +464,24 @@ def get_product_id(
 
 @app.patch(
     "/products/{product_id}/",
-    response_model = schemas.ProductResponse,
-    status_code = status.HTTP_200_OK
+    response_model=schemas.ProductResponse,
+    status_code=status.HTTP_200_OK
 )
 def update_product(
     db: Annotated[Session, Depends(get_db)],
     product_update: schemas.ProductUpdate,
-    product_id: Annotated[int, Path(ge=1)]
+    product_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.Producto).where(models.Producto.producto_id == product_id)
+    stmt = select(models.Producto).where(
+        models.Producto.producto_id == product_id
+    )
     product = db.scalar(stmt)
 
     if not product:
         raise HTTPException(
-            status_code = status.HTTP_404_NOT_FOUND,
-            detail = "Producto no encontrado"
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Producto no encontrado"
         )
 
     cambios = product_update.model_dump(exclude_unset=True)
@@ -495,7 +498,7 @@ def update_product(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="SKU ya en uso"
             )
-        
+
     if cambios.get("categoria_id") is not None:
         stmt = select(models.Categoria).where(
             models.Categoria.categoria_id == cambios["categoria_id"]
@@ -514,11 +517,56 @@ def update_product(
                 detail="Categoría no está activa"
             )
 
-    for campo, valor in cambios.items():
-        setattr(product, campo, valor)
+    # Detectar cambios de precios
+    precio_compra_anterior = product.precio_compra
+    precio_venta_anterior = product.precio_venta
 
-    db.commit()
-    db.refresh(product)
+    precio_compra_nuevo = cambios.get(
+        "precio_compra", precio_compra_anterior
+    )
+    precio_venta_nuevo = cambios.get(
+        "precio_venta", precio_venta_anterior
+    )
+
+    cambio_compra = precio_compra_nuevo != precio_compra_anterior
+    cambio_venta = precio_venta_nuevo != precio_venta_anterior
+
+    try:
+        # Aplicar cambios al producto
+        for campo, valor in cambios.items():
+            setattr(product, campo, valor)
+
+        # Registrar historial solamente si cambió algún precio
+        if cambio_compra or cambio_venta:
+            historial = models.HistorialPrecio(
+                producto_id=product.producto_id,
+                user_id=current_user.user_id,
+                precio_compra_anterior=(
+                    precio_compra_anterior if cambio_compra else None
+                ),
+                precio_compra_nuevo=(
+                    precio_compra_nuevo if cambio_compra else None
+                ),
+                precio_venta_anterior=(
+                    precio_venta_anterior if cambio_venta else None
+                ),
+                precio_venta_nuevo=(
+                    precio_venta_nuevo if cambio_venta else None
+                )
+            )
+
+            db.add(historial)
+
+        db.commit()
+        db.refresh(product)
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error interno al modificar el producto"
+        )
+
     return product
 
 @app.post(
@@ -1214,6 +1262,121 @@ def exit_cancel(
 
     return salida_existente
 
+@app.post(
+    "/adjustments/",
+    response_model=schemas.AdjustmentResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def create_adjustment(
+    data: schemas.AdjustmentCreate,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+    producto = db.get(models.Producto, data.producto_id)
+
+    if not producto:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Producto no encontrado"
+        )
+
+    if not producto.activo:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede ajustar un producto inactivo"
+        )
+
+    stock_anterior = producto.stock_actual
+    diferencia = data.stock_real - stock_anterior
+
+    if diferencia == 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="El stock contado coincide con el stock actual"
+        )
+
+    ajuste = models.AjusteInventario(
+        producto_id=data.producto_id,
+        user_id=current_user.user_id,
+        motivo=data.motivo,
+        cantidad=diferencia
+    )
+
+    producto.stock_actual = data.stock_real
+
+    try:
+        db.add(ajuste)
+        db.commit()
+        db.refresh(ajuste)
+
+        return ajuste
+
+    except Exception:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Error al registrar el ajuste"
+        )
+
+@app.get(
+    "/adjustments/",
+    response_model = list[schemas.AdjustmentResponse],
+    status_code = status.HTTP_200_OK
+)
+def get_adjustments(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+    stmt = select(models.AjusteInventario)
+    resultado = db.scalars(stmt).all()
+
+    return resultado
+
+@app.get(
+    "/price-history/",
+    response_model=list[schemas.PriceHistoryResponse],
+    status_code=status.HTTP_200_OK
+)
+def get_price_history(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+    stmt = (
+        select(models.HistorialPrecio)
+        .order_by(models.HistorialPrecio.fecha_cambio.desc())
+    )
+
+    resultado = db.scalars(stmt).all()
+
+    return resultado
+
+@app.get(
+    "/price-history/{producto_id}/",
+    response_model=list[schemas.PriceHistoryResponse],
+    status_code=status.HTTP_200_OK
+)
+def get_product_price_history(
+    producto_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+    producto = db.get(models.Producto, producto_id)
+
+    if not producto:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Producto no encontrado"
+        )
+
+    stmt = (
+        select(models.HistorialPrecio)
+        .where(models.HistorialPrecio.producto_id == producto_id)
+        .order_by(models.HistorialPrecio.fecha_cambio.desc())
+    )
+
+    resultado = db.scalars(stmt).all()
+
+    return resultado
 
 @app.get(
     "/dashboard/",
@@ -1251,3 +1414,84 @@ def get_dashboard(
         "agotados": row.agotados,
         "valor_inventario": round(valor, 2),
     }
+
+@app.get(
+    "/products/{product_id}/movements/",
+    response_model=list[schemas.Movements],
+    status_code=status.HTTP_200_OK
+)
+def get_product_movements(
+    product_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+
+    producto = db.get(models.Producto, product_id)
+
+    if not producto:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Producto no encontrado"
+        )
+    
+    entry = (
+        select(models.DetalleEntrada, models.EntradaInventario)
+        .join(
+            models.EntradaInventario,
+            models.DetalleEntrada.entradainv_id == models.EntradaInventario.entradainv_id
+        )
+        .where(
+            models.DetalleEntrada.producto_id == product_id,
+            models.EntradaInventario.estado == "confirmada"
+        )
+    )
+
+    entradas = db.execute(entry).all()
+
+    outs = (
+        select(models.DetalleSalida, models.SalidaInventario)
+        .join(
+            models.SalidaInventario,
+            models.DetalleSalida.salidainv_id == models.SalidaInventario.salidainv_id
+        )
+        .where(
+            models.DetalleSalida.producto_id == product_id,
+            models.SalidaInventario.estado == "completada"
+        )
+    )
+
+    salidas = db.execute(outs).all()
+
+    adjust = (
+        select(models.AjusteInventario)
+        .where(
+            models.AjusteInventario.producto_id == product_id
+        )
+    )
+
+    ajustes = db.scalars(adjust).all()
+    movimientos = []
+
+    for detalle, entrada in entradas:
+        movimientos.append({
+            "tipo": "entrada",
+            "cantidad": detalle.cantidad,
+            "fecha": entrada.fecha
+        })
+
+    for detalle, salida in salidas:
+        movimientos.append({
+            "tipo": "salida",
+            "cantidad": -detalle.cantidad,
+            "fecha": salida.fecha
+        })
+
+    for ajuste in ajustes:
+        movimientos.append({
+            "tipo": "ajuste",
+            "cantidad": ajuste.cantidad,
+            "fecha": ajuste.fecha
+        })
+
+    movimientos.sort(key=lambda x: x["fecha"], reverse=True)
+    return movimientos
