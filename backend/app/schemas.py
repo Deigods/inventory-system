@@ -268,6 +268,7 @@ class Movements(BaseModel):
     tipo: str
     cantidad: int
     fecha: datetime
+    producto: str
 
 
 # HISTORIAL

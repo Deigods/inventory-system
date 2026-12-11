@@ -19,6 +19,7 @@ import ExitList from "./pages/Exits";
 import CreateExit from "./pages/CreateExit";
 import UpdateEntry from "./pages/UpdateEntry";
 import UpdateExit from "./pages/UpdateExit";
+import MovementsHistory from "./pages/MovementHistory";
 import { useState } from "react";
 
 export default function App() {
@@ -30,7 +31,7 @@ export default function App() {
   }
 
   return <>
-    <ProductList />
+    <MovementsHistory />
     <button onClick = {() => {localStorage.removeItem("access_token"); setIsAutenticated(false);}}>Cerrar sesión</button>
   </>
 }

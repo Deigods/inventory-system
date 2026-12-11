@@ -1495,3 +1495,79 @@ def get_product_movements(
 
     movimientos.sort(key=lambda x: x["fecha"], reverse=True)
     return movimientos
+
+@app.get(
+    "/movements/",
+    response_model=list[schemas.Movements],
+    status_code=status.HTTP_200_OK
+)
+def get_movements(
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
+):
+    entry = (
+        select(models.DetalleEntrada, models.EntradaInventario, models.Producto)
+        .join(
+            models.EntradaInventario
+        )
+        .join(
+            models.Producto
+        )
+        .where(
+            models.EntradaInventario.estado == "confirmada",
+        )
+    )
+
+    entradas = db.execute(entry).all()
+
+    outs = (
+        select(models.DetalleSalida, models.SalidaInventario, models.Producto)
+        .join(
+            models.SalidaInventario
+        )
+        .join(
+            models.Producto
+        )
+        .where(
+            models.SalidaInventario.estado == "completada"
+        )
+    )
+
+    salidas = db.execute(outs).all()
+
+    adjust = (
+        select(models.AjusteInventario, models.Producto)
+        .join(
+            models.Producto
+        )
+    )
+
+    ajustes = db.execute(adjust).all()
+    movimientos = []
+
+    for detalle, entrada, prod in entradas:
+        movimientos.append({
+            "tipo": "entrada",
+            "cantidad": detalle.cantidad,
+            "fecha": entrada.fecha,
+            "producto": prod.nombre_producto
+        })
+
+    for detalle, salida, prod in salidas:
+        movimientos.append({
+            "tipo": "salida",
+            "cantidad": -detalle.cantidad,
+            "fecha": salida.fecha,
+            "producto": prod.nombre_producto
+        })
+
+    for ajuste, prod in ajustes:
+        movimientos.append({
+            "tipo": "ajuste",
+            "cantidad": ajuste.cantidad,
+            "fecha": ajuste.fecha,
+            "producto": prod.nombre_producto
+        })
+
+    movimientos.sort(key=lambda x: x["fecha"], reverse=True)
+    return movimientos
