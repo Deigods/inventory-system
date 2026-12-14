@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import Table from "../components/ui/Table";
+import { useNavigate } from "react-router-dom";
 
 export default function CategoryList() {
     const [error, setError] = useState("");
@@ -8,6 +9,7 @@ export default function CategoryList() {
     const [loading, setLoading] = useState(false);
     const [updatingId, setUpdatingId] = useState(null);
     const [category, setCategory] = useState([]);
+    const navigate = useNavigate()
 
     useEffect(() => {
         async function cargarDatos() {
@@ -64,7 +66,7 @@ export default function CategoryList() {
                 <>
                     {actionError && <p style={{ color: "red" }}>{actionError}</p>}
 
-                    <Table columnas={["ID", "Categoria", "Estado"]}>
+                    <Table columnas={["ID", "Categoria", "Estado", "Acciones"]}>
                         {category.map((categoria) => {
                             const estaActualizando = updatingId === categoria.categoria_id;
 
@@ -87,10 +89,30 @@ export default function CategoryList() {
                                                 : "Activar"}
                                         </button>
                                     </td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate(`/categories/${categoria.categoria_id}/edit`)}
+                                        >
+                                            Editar
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => navigate(`/categories/${categoria.categoria_id}/detail`)}
+                                        >
+                                            Detalle
+                                        </button>
+                                    </td>
                                 </tr>
                             );
                         })}
                     </Table>
+                    <button
+                        type="button"
+                        onClick={() => navigate("/categories/create")}
+                    >
+                        Crear categoría
+                    </button>
                 </>
             )}
         </>

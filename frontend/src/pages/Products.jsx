@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
 import Table from "../components/ui/Table";
+import { useNavigate } from "react-router-dom";
 
 export default function ProductList() {
     const [product, setProduct] = useState([]);
@@ -11,6 +12,7 @@ export default function ProductList() {
     const [mostrarMovimientos, setMostrarMovimientos] = useState(false);
     const [movimientos, setMovimientos] = useState([]);
     const [productoSeleccionado, setProductoSeleccionado] = useState(null);
+    const navigate = useNavigate();
 
     useEffect(() => {
         async function cargarDatos() {
@@ -150,6 +152,18 @@ export default function ProductList() {
                                             ? "Ocultar"
                                             : "Mostrar"}
                                     </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/products/${producto.producto_id}/edit`)}
+                                    >
+                                        Editar
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/products/${producto.producto_id}/detail`)}
+                                    >
+                                        Detalle
+                                    </button>
                                 </td>
                             </tr>
                         );
@@ -185,6 +199,12 @@ export default function ProductList() {
                     </button>
                 </div>
             )}
+            <button
+                type="button"
+                onClick={() => navigate("/products/create")}
+            >
+                Crear producto
+            </button>
         </>
     );
 }

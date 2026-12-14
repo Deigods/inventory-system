@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
+import { useParams } from "react-router-dom";
 
 export default function ProviderDetail() {
     const [proveedor, setProveedor] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-
-    const proveedorId = 1;
+    const { proveedorId } = useParams()
 
     useEffect(() => {
         async function cargarProducto() {
@@ -24,7 +24,7 @@ export default function ProviderDetail() {
         }
 
         cargarProducto();
-    }, []);
+    });
 
     if (loading) return <p>Cargando datos del proveedor...</p>;
     if (error) return <p>{error}</p>;

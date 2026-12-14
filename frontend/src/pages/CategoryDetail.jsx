@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
+import { useParams } from "react-router-dom";
 
 export default function CategoryDetail() {
     const [categoria, setCategoria] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-
-    const categoriaId = 1;
+    const { categoriaId } = useParams()
 
     useEffect(() => {
         async function cargarCategoria() {
@@ -24,7 +24,7 @@ export default function CategoryDetail() {
         }
 
         cargarCategoria();
-    }, []);
+    });
 
     if (loading) return <p>Cargando categoría...</p>;
     if (error) return <p>{error}</p>;

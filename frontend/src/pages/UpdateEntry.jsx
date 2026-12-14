@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import Table from "../components/ui/Table";
+import { useParams } from "react-router-dom";
 
 export default function UpdateEntry() {
     const [error, setError] = useState("");
@@ -26,7 +27,7 @@ export default function UpdateEntry() {
         0
     );
 
-    const EntradaId = 4
+    const { entryId } = useParams()
 
     useEffect(() => {
         async function cargarProductos() {
@@ -48,7 +49,7 @@ export default function UpdateEntry() {
         async function cargarEntrada() {
             setLoading(true);
             try {
-                const response = await api.get(`/entrys/${EntradaId}/`);
+                const response = await api.get(`/entrys/${entryId}/`);
                 const data = response.data;
                 setSelectProveedor(String(data.proveedor_id));
                 setDescripcion(data.descripcion || "");
@@ -72,7 +73,7 @@ export default function UpdateEntry() {
             }
         }
         cargarEntrada();
-    }, []);
+    }, [entryId]);
     
 
     const datosEntrada = {
@@ -96,7 +97,7 @@ export default function UpdateEntry() {
         setLoading(true);
 
         try {
-            const response = await api.patch(`/entrys/${EntradaId}/`, datosEntrada);
+            const response = await api.patch(`/entrys/${entryId}/`, datosEntrada);
             console.log(response.data);
             setSuccess("Entrada modificada correctamente");
         } catch {
@@ -200,7 +201,6 @@ export default function UpdateEntry() {
                     <label>Descripción</label>
                     <input
                         type="text"
-                        required
                         value={descripcion}
                         onChange={(e) => setDescripcion(e.target.value)}
                     />
@@ -210,7 +210,6 @@ export default function UpdateEntry() {
                     <label>Tipo de documento</label>
                     <input
                         type="text"
-                        required
                         value={documento}
                         onChange={(e) => setDocumento(e.target.value)}
                     />
@@ -220,7 +219,6 @@ export default function UpdateEntry() {
                     <label>Número de documento</label>
                     <input
                         type="text"
-                        required
                         value={numeroDocumento}
                         onChange={(e) => setNumeroDocumento(e.target.value)}
                     />

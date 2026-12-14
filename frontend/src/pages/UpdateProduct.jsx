@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import ProductForm from "../components/ProductForm";
+import { useParams } from "react-router-dom";
 
 export default function UpdateProduct() {
     const [error, setError] = useState("");
@@ -8,13 +9,12 @@ export default function UpdateProduct() {
     const [cargandoProducto, setCargandoProducto] = useState(true);
     const [success, setSuccess] = useState("");
     const [producto, setProducto] = useState(null);
-
-    const productoId = 1;
+    const { productId } = useParams();
 
     useEffect(() => {
         async function cargarDatos() {
             try {
-                const response = await api.get(`/products/${productoId}`);
+                const response = await api.get(`/products/${productId}`);
                 setProducto(response.data);
             } catch (error) {
                 setError(error.response?.data?.detail || "Error al obtener el producto");
@@ -32,7 +32,7 @@ export default function UpdateProduct() {
         setLoading(true);
 
         try {
-            await api.patch(`/products/${productoId}/`, datos);
+            await api.patch(`/products/${productId}/`, datos);
             setSuccess("¡Producto modificado correctamente!");
             return true;
         } catch (error) {

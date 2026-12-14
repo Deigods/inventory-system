@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import ProviderForm from "../components/ProviderForm";
+import { useParams } from "react-router-dom";
 
 export default function UpdateProvider() {
     const [error, setError] = useState("");
@@ -9,8 +10,8 @@ export default function UpdateProvider() {
 
     const [cargandoProveedor, setCargandoProveedor] = useState(true);
     const [proveedor, setProveedor] = useState(null)
-
-    const proveedorId = 1;
+    
+    const { proveedorId } = useParams()
 
     useEffect(() => {
         async function cargarDatos() {

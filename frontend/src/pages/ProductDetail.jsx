@@ -1,18 +1,17 @@
-
 import { useState, useEffect } from "react";
 import api from "../services/api";
+import { useParams } from "react-router-dom";
 
 export default function ProductDetail() {
     const [producto, setProducto] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-
-    const productoId = 1;
+    const { productId } = useParams();
 
     useEffect(() => {
         async function cargarProducto() {
             try {
-                const response = await api.get(`/products/${productoId}`);
+                const response = await api.get(`/products/${productId}`);
                 setProducto(response.data);
             } catch (error) {
                 setError(
@@ -25,7 +24,7 @@ export default function ProductDetail() {
         }
 
         cargarProducto();
-    }, []);
+    });
 
     if (loading) return <p>Cargando producto...</p>;
     if (error) return <p>{error}</p>;

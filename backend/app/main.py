@@ -1417,7 +1417,7 @@ def get_dashboard(
 
 @app.get(
     "/products/{product_id}/movements/",
-    response_model=list[schemas.Movements],
+    response_model=list[schemas.ProductMovements],
     status_code=status.HTTP_200_OK
 )
 def get_product_movements(

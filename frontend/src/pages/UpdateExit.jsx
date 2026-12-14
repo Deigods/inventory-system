@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import Table from "../components/ui/Table";
+import { useParams } from "react-router-dom";
 
 export default function UpdateExit() {
     const [error, setError] = useState("");
@@ -26,7 +27,7 @@ export default function UpdateExit() {
         detalle_salida: detalles
     };
 
-    const SalidaId = 3
+    const { exitId } = useParams()
 
     const handleSubmit = async (e) => {
         if (e) e.preventDefault();
@@ -62,7 +63,7 @@ export default function UpdateExit() {
         setLoading(true);
 
         try {
-            const response = await api.patch(`/exits/${SalidaId}/`, datosSalida);
+            const response = await api.patch(`/exits/${exitId}/`, datosSalida);
             console.log(response.data)
             console.log("Respuesta PATCH:", response.data);
             setSuccess("Salida modificada correctamente");
@@ -78,7 +79,7 @@ export default function UpdateExit() {
         async function cargarSalida() {
             setLoading(true);
             try {
-                const response = await api.get(`/exits/${SalidaId}/`);
+                const response = await api.get(`/exits/${exitId}/`);
                 const data = response.data;
 
                 setDetalles(
@@ -98,7 +99,7 @@ export default function UpdateExit() {
             }
         }
         cargarSalida();
-    }, []);
+    }, [exitId]);
     
 
     useEffect(() => {

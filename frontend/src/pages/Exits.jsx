@@ -1,13 +1,14 @@
-
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import Table from "../components/ui/Table";
+import { useNavigate } from "react-router-dom";
 
 export default function ExitList() {
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [exit, setExit] = useState([]);
     const [procesando, setProcesando] = useState(false);
+    const navigate = useNavigate();
 
     useEffect(() => {
         async function cargarDatos() {
@@ -33,7 +34,7 @@ export default function ExitList() {
         if (!window.confirm("¿Estás seguro de confirmar esta salida?")) {
             return;
         }
-        
+
         setProcesando(true);
 
         try {
@@ -130,15 +131,39 @@ export default function ExitList() {
                                     <td>
                                         {salida.estado === "pendiente" && (
                                             <div>
-                                                <button disabled={procesando} onClick={() => confirmarSalida(salida.salidainv_id)}>Confirmar</button>
-                                                <button disabled={procesando} onClick={() => anularSalida(salida.salidainv_id)}>Anular</button>
-                                            </div>
+                                                <button
+                                                    onClick={() => navigate(`/exits/${salida.salidainv_id}/update`)}
+                                                >
+                                                    Editar
+                                                </button>
+                                                <button
+                                                    onClick={() => navigate(`/exits/${salida.salidainv_id}/detail`)}
+                                                >
+                                                    Detalle
+                                                </button>
+                                                <button
+                                                    disabled={procesando}
+                                                    onClick={() => confirmarSalida(salida.salidainv_id)}
+                                                >
+                                                    Confirmar
+                                                </button>
+
+                                                <button
+                                                    disabled={procesando}
+                                                    onClick={() => anularSalida(salida.salidainv_id)}
+                                                >
+                                                    Anular
+                                                </button>                                            </div>
                                         )}
                                     </td>
                                 </tr>
                             ))
                         )}
                     </Table>
+
+                    <button onClick={() => navigate("/exits/create")}>
+                        Crear salida
+                    </button>
                 </>
             )}
         </>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import Table from "../components/ui/Table";
+import { useNavigate } from "react-router-dom";
 
 export default function ProviderList() {
     const [proveedor, setProveedor] = useState([]);
@@ -8,6 +9,7 @@ export default function ProviderList() {
     const [error, setError] = useState("");
     const [updatingId, setUpdatingId] = useState(null);
     const [loading, setLoading] = useState(true);
+    const navigate = useNavigate()
 
     useEffect(() => {
         async function cargarDatos() {
@@ -62,7 +64,7 @@ export default function ProviderList() {
             ) : proveedor.length === 0 ? (
                 <p>No hay categorías registradas</p>
             ) : (
-                <Table columnas = {["Razón social", "RUT", "Email", "Estado"]}>
+                <Table columnas = {["Razón social", "RUT", "Email", "Estado", "Acciones"]}>
                     {proveedor.map((providers) => {
                         const estaActualizando = updatingId === providers.proveedor_id;
                         return (
@@ -85,11 +87,31 @@ export default function ProviderList() {
                                                 : "Activar"}
                                     </button>
                                 </td>
+                                <td>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/providers/${providers.proveedor_id}/edit`)}
+                                    >
+                                        Editar
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/providers/${providers.proveedor_id}/detail`)}
+                                    >
+                                        Detalle
+                                    </button>
+                                </td>
                             </tr>
                         )
                     })}
                 </Table>
             )}
+            <button
+                type="button"
+                onClick={() => navigate("/providers/create")}
+            >
+                Registrar proveedor
+            </button>
         </>
     )
 }

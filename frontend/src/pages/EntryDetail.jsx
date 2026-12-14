@@ -1,14 +1,14 @@
-
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import Table from "../components/ui/Table";
+import { useParams } from "react-router-dom";
 
 export default function EntryDetail() {
     const [entry, setEntry] = useState(null);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
-    const entryId = 1;
+    const { entryId } = useParams()
 
     useEffect(() => {
         async function cargarEntrada() {

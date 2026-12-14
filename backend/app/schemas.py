@@ -270,6 +270,11 @@ class Movements(BaseModel):
     fecha: datetime
     producto: str
 
+class ProductMovements(BaseModel):
+    tipo: str
+    cantidad: int
+    fecha: datetime
+
 
 # HISTORIAL
 

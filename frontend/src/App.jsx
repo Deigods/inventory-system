@@ -1,4 +1,5 @@
 import Login from "./pages/Login";
+import Home from "./pages/Home";
 import Dashboard from "./pages/Dashboard";
 import ProductList from "./pages/Products";
 import CreateProduct from "./pages/CreateProduct";
@@ -13,13 +14,15 @@ import CreateProvider from "./pages/CreateProvider";
 import UpdateProvider from "./pages/UpdateProvider";
 import ProviderDetail from "./pages/ProviderDetail";
 import EntryList from "./pages/Entrys";
-import EntryDetail from "./pages/EntryDetail";
 import CreateEntry from "./pages/CreateEntry";
+import EntryDetail from "./pages/EntryDetail";
 import ExitList from "./pages/Exits";
+import ExitDetail from "./pages/ExitDetail";
 import CreateExit from "./pages/CreateExit";
 import UpdateEntry from "./pages/UpdateEntry";
 import UpdateExit from "./pages/UpdateExit";
 import MovementsHistory from "./pages/MovementHistory";
+import { Routes, Route } from "react-router-dom"
 import { useState } from "react";
 
 export default function App() {
@@ -31,7 +34,33 @@ export default function App() {
   }
 
   return <>
-    <MovementsHistory />
+    <Routes>
+      <Route path="/" element={<Home />}>
+        <Route index element={<Dashboard />}/>
+        <Route path="dashboard" element={<Dashboard />}/>
+        <Route path="products" element={<ProductList />} />
+        <Route path="products/create" element={<CreateProduct />} />
+        <Route path="products/:productId/detail" element={<UpdateProduct />} />
+        <Route path="products/:productId/edit" element={<ProductDetail />} />
+        <Route path="categories" element={<CategoryList />}/>
+        <Route path="categories/create" element={<CreateCategory />} />
+        <Route path="categories/:categoriaId/detail" element={<CategoryDetail />} />
+        <Route path="categories/:categoriaId/edit" element={<UpdateCategory />} />
+        <Route path="providers" element={<ProviderList />}/>
+        <Route path="providers/create" element={<CreateProvider />} />
+        <Route path="providers/:proveedorId/detail" element={<ProviderDetail />} />
+        <Route path="providers/:proveedorId/edit" element={<UpdateProvider />} />
+        <Route path="entries/create" element={<CreateEntry />}/>
+        <Route path="entries" element={<EntryList />}/>
+        <Route path="entries/:entryId/detail" element={<EntryDetail />}/>
+        <Route path="entries/:entryId/update" element={<UpdateEntry />}/>
+        <Route path="exits/create" element={<CreateExit />}/>
+        <Route path="exits/:exitId/detail" element={<ExitDetail />} />
+        <Route path="exits/:exitId/update" element={<UpdateExit />}/>
+        <Route path="exits" element={<ExitList />}/>
+        <Route path="movements" element={<MovementsHistory />}/>
+      </Route>
+    </Routes>
     <button onClick = {() => {localStorage.removeItem("access_token"); setIsAutenticated(false);}}>Cerrar sesión</button>
   </>
 }
