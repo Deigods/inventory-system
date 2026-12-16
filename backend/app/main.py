@@ -36,10 +36,11 @@ app.add_middleware(
 @app.post(
     "/users/",
     response_model = schemas.UserResponse,
-    status_code = status.HTTP_201_CREATED
+    status_code = status.HTTP_201_CREATED,
 )
 def create_user(
-    user: schemas.UserCreate, db: Annotated[Session, Depends(get_db)]
+    user: schemas.UserCreate, db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     email_already_used = db.scalar(
         select(models.Usuario).where(models.Usuario.email == user.email)
@@ -99,7 +100,8 @@ def login_for_access_token(
     status_code = status.HTTP_201_CREATED
 )
 def create_provider(
-    provider: schemas.ProviderCreate, db: Annotated[Session, Depends(get_db)]
+    provider: schemas.ProviderCreate, db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     email_already_used = db.scalar(
         select(models.Proveedor).where(models.Proveedor.email == provider.email)
@@ -135,7 +137,8 @@ def create_provider(
     status_code = status.HTTP_200_OK
 )
 def list_providers(
-    db: Annotated[Session, Depends(get_db)]
+    db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Proveedor)
     resultado = db.scalars(stmt).all()
@@ -148,7 +151,8 @@ def list_providers(
 )
 def get_provider(
     db: Annotated[Session, Depends(get_db)],
-    provider_id: Annotated[int, Path(ge=1)]
+    provider_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Proveedor).where(models.Proveedor.proveedor_id == provider_id)
     provider = db.scalar(stmt)
@@ -169,7 +173,8 @@ def get_provider(
 def put_provider(
     db: Annotated[Session, Depends(get_db)],
     provider_put: schemas.ProviderUpdate,
-    provider_id: Annotated[int, Path(ge=1)]
+    provider_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Proveedor).where(models.Proveedor.proveedor_id == provider_id)
     provider = db.scalar(stmt)
@@ -225,7 +230,8 @@ def put_provider(
 def patch_provider(
     db: Annotated[Session, Depends(get_db)],
     provider_patch: schemas.ProviderPatch,
-    provider_id: Annotated[int, Path(ge=1)]
+    provider_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Proveedor).where(models.Proveedor.proveedor_id == provider_id)
     provider = db.scalar(stmt)
@@ -249,7 +255,8 @@ def patch_provider(
 )
 def post_inventory(
     db: Annotated[Session, Depends(get_db)],
-    category: schemas.CategoryCreate
+    category: schemas.CategoryCreate,
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     category_already_used = db.scalar(
         select(models.Categoria).where(models.Categoria.categoria_producto == category.categoria_producto)
@@ -276,6 +283,7 @@ def post_inventory(
 )
 def get_category(
     db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Categoria)
     resultado = db.scalars(stmt).all()
@@ -289,7 +297,8 @@ def get_category(
 )
 def get_catergory_id(
     db: Annotated[Session, Depends(get_db)],
-    category_id: Annotated[int, Path(ge=1)]
+    category_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Categoria).where(models.Categoria.categoria_id == category_id)
     category = db.scalar(stmt)
@@ -310,7 +319,8 @@ def get_catergory_id(
 def patch_provider(
     db: Annotated[Session, Depends(get_db)],
     category_patch: schemas.CategoryPatch,
-    category_id: Annotated[int, Path(ge=1)]
+    category_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Categoria).where(models.Categoria.categoria_id == category_id)
     category = db.scalar(stmt)
@@ -335,7 +345,8 @@ def patch_provider(
 def update_category(
     db: Annotated[Session, Depends(get_db)],
     category_update: schemas.CategoryUpdate,
-    category_id: Annotated[int, Path(ge=1)]
+    category_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Categoria).where(models.Categoria.categoria_id == category_id)
     category = db.scalar(stmt)
@@ -411,6 +422,7 @@ def post_product(
 )
 def get_products(
     db: Annotated[Session, Depends(get_db)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Producto)
     resultado = db.scalars(stmt).all()
@@ -424,7 +436,8 @@ def get_products(
 )
 def get_products(
     db: Annotated[Session, Depends(get_db)],
-    product_id: Annotated[int, Path(ge=1)]
+    product_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Producto).where(models.Producto.producto_id == product_id)
     product = db.scalar(stmt)
@@ -445,7 +458,8 @@ def get_products(
 def get_product_id(
     db: Annotated[Session, Depends(get_db)],
     product_patch: schemas.ProductPatch,
-    product_id: Annotated[int, Path(ge=1)]
+    product_id: Annotated[int, Path(ge=1)],
+    current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.Producto).where(models.Producto.producto_id == product_id)
     product = db.scalar(stmt)
@@ -648,9 +662,7 @@ def get_entrys(
     db: Annotated[Session, Depends(get_db)],
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.EntradaInventario).where(
-        models.EntradaInventario.user_id
-    )
+    stmt = select(models.EntradaInventario)
     resultado = db.scalars(stmt).all()
 
     return resultado
@@ -688,8 +700,7 @@ def patch_entrada(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.EntradaInventario).where(
-        models.EntradaInventario.entradainv_id == entry_id,
-        models.EntradaInventario.user_id == current_user.user_id
+        models.EntradaInventario.entradainv_id == entry_id
     )
     entry = db.scalar(stmt)
 
@@ -874,7 +885,7 @@ def get_exits_id(
     exit_id: Annotated[int, Path(ge=1)],
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
-    stmt = select(models.SalidaInventario).where(models.SalidaInventario.salidainv_id == exit_id, models.SalidaInventario.user_id == current_user.user_id)
+    stmt = select(models.SalidaInventario).where(models.SalidaInventario.salidainv_id == exit_id)
     salida = db.scalar(stmt)
 
     if not salida:
@@ -897,8 +908,7 @@ def patch_salida(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.SalidaInventario).where(
-        models.SalidaInventario.salidainv_id == exit_id,
-        models.SalidaInventario.user_id == current_user.user_id
+        models.SalidaInventario.salidainv_id == exit_id
     )
     salida = db.scalar(stmt)
 
@@ -1011,7 +1021,7 @@ def entry_confirm(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.EntradaInventario).where(
-        models.EntradaInventario.entradainv_id == entry_id, models.EntradaInventario.user_id == current_user.user_id
+        models.EntradaInventario.entradainv_id == entry_id
     )
     entrada_existente = db.scalar(stmt)
 
@@ -1092,8 +1102,7 @@ def entry_cancel(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.EntradaInventario).where(
-        models.EntradaInventario.entradainv_id == entry_id,
-        models.EntradaInventario.user_id == current_user.user_id
+        models.EntradaInventario.entradainv_id == entry_id
     )
 
     entrada_existente = db.scalar(stmt)
@@ -1136,7 +1145,7 @@ def exit_confirm(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.SalidaInventario).where(
-        models.SalidaInventario.salidainv_id == exit_id, models.SalidaInventario.user_id == current_user.user_id
+        models.SalidaInventario.salidainv_id == exit_id
     )
     salida_existente = db.scalar(stmt)
 
@@ -1229,8 +1238,7 @@ def exit_cancel(
     current_user: Annotated[models.Usuario, Depends(get_current_user)]
 ):
     stmt = select(models.SalidaInventario).where(
-        models.SalidaInventario.salidainv_id == exit_id,
-        models.SalidaInventario.user_id == current_user.user_id
+        models.SalidaInventario.salidainv_id == exit_id
     )
 
     salida_existente = db.scalar(stmt)
@@ -1402,7 +1410,7 @@ def get_dashboard(
             func.sum(p.stock_actual * p.precio_compra),
             0,
         ).label("valor_inventario"),
-        ).where(p.activo.is_(True), models.Usuario.user_id == current_user.user_id)
+        ).where(p.activo.is_(True))
 
     row = db.execute(stmt).one()
     valor = Decimal(str(row.valor_inventario or 0))

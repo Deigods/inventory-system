@@ -50,19 +50,27 @@ def get_current_user(
     )
 
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms = [ALGORITHM])
-        username : str | None = payload.get("sub")
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        username: str | None = payload.get("sub")
 
         if username is None:
             raise credentials_exception
 
-    except Exception:
+    except:
         raise credentials_exception
 
-    stmt = select(models.Usuario).where(models.Usuario.email == username)
+    stmt = select(models.Usuario).where(
+        models.Usuario.email == username
+    )
+
     user = db.scalar(stmt)
 
-    if user is None:
+    if user is None or not user.activo:
         raise credentials_exception
 
     return user
