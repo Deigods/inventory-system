@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import ProductForm from "../components/ProductForm";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 export default function UpdateProduct() {
     const [error, setError] = useState("");
@@ -10,6 +10,7 @@ export default function UpdateProduct() {
     const [success, setSuccess] = useState("");
     const [producto, setProducto] = useState(null);
     const { productId } = useParams();
+    const navigate = useNavigate();
 
     useEffect(() => {
         async function cargarDatos() {
@@ -24,7 +25,7 @@ export default function UpdateProduct() {
         }
 
         cargarDatos();
-    }, []);
+    }, [productId]);
 
     const modificarProducto = async (datos) => {
         setError("");
@@ -61,6 +62,7 @@ export default function UpdateProduct() {
         <ProductForm
             key={producto.producto_id}
             onSubmit={modificarProducto}
+            onCancel={() => navigate("/products")}
             error={error}
             loading={loading}
             success={success}

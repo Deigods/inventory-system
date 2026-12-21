@@ -1,27 +1,57 @@
-import { Outlet, Link } from "react-router-dom";
+import { Outlet, NavLink } from "react-router-dom";
+import "../styles/Home.css";
 
-export default function Home() {
+const menu = [
+    { to: "/", label: "Dashboard", icon: "▦", end: true },
+    { to: "/products", label: "Productos", icon: "□" },
+    { to: "/categories", label: "Categorías", icon: "◇" },
+    { to: "/providers", label: "Proveedores", icon: "▤" },
+    { to: "/entries", label: "Entradas", icon: "↓" },
+    { to: "/exits", label: "Salidas", icon: "↑" },
+    { to: "/movements", label: "Historial", icon: "◷" }
+];
+
+export default function Home({ onLogout }) {
     return (
-        <>
-            <nav>
-                <Link to="/">Dashboard</Link>
-                {" | "}
-                <Link to="/products">Productos</Link>
-                {" | "}
-                <Link to="/categories">Categorías</Link>
-                {" | "}
-                <Link to="/providers">Proveedores</Link>
-                {" | "}
-                <Link to="/entries">Entradas</Link>
-                {" | "}
-                <Link to="/exits">Salidas</Link>
-                {" | "}
-                <Link to="/movements">Historial</Link>
-            </nav>
+        <div className="appLayout">
+            <aside className="sidebar">
+                <div className="brand">
+                    <span>▦</span>
+                    <h2>StockManager</h2>
+                </div>
 
-            <main>
-                <Outlet />
-            </main>
-        </>
+                <p className="menuTitle">MENÚ PRINCIPAL</p>
+
+                <nav className="sideNav">
+                    {menu.map(item => (
+                        <NavLink
+                            key={item.to}
+                            to={item.to}
+                            end={item.end}
+                            className={({ isActive }) =>
+                                isActive ? "navItem active" : "navItem"
+                            }
+                        >
+                            <span>{item.icon}</span>
+                            {item.label}
+                        </NavLink>
+                    ))}
+                    <button className="logoutButton" onClick={onLogout}>
+                        <span>⇥</span>
+                        Cerrar sesión
+                    </button>
+                </nav>
+            </aside>
+
+            <div className="mainArea">
+                <header className="topbar">
+                    <span>Gestión de inventario</span>
+                </header>
+
+                <main className="pageContent">
+                    <Outlet />
+                </main>
+            </div>
+        </div>
     );
 }

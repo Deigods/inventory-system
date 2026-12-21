@@ -1,0 +1,147 @@
+
+.loginPage {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    box-sizing: border-box;
+    background: #f1f5f9;
+}
+
+.loginCard {
+    width: 100%;
+    max-width: 420px;
+    padding: 40px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    box-sizing: border-box;
+}
+
+.loginBrand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 36px;
+}
+
+.loginLogo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: #1e3a8a;
+    color: white;
+    font-size: 25px;
+}
+
+.loginBrand h1 {
+    margin: 0;
+    color: #1e293b;
+    font-size: 24px;
+}
+
+.loginHeader {
+    margin-bottom: 28px;
+    text-align: center;
+}
+
+.loginHeader h2 {
+    margin: 0 0 10px;
+    color: #1e293b;
+    font-size: 24px;
+}
+
+.loginHeader p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.loginForm {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.loginForm .formGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.loginForm .formGroup label {
+    color: #334155;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.loginForm .formGroup input {
+    width: 100%;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    outline: none;
+    color: #1e293b;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.loginForm .formGroup input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.loginButton {
+    width: 100%;
+    padding: 13px;
+    margin-top: 5px;
+    border: none;
+    border-radius: 7px;
+    background: #1e3a8a;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.loginButton:hover {
+    background: #1e40af;
+}
+
+.loginButton:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.loginError {
+    margin: 0;
+    padding: 11px 13px;
+    border-radius: 7px;
+    background: #fee2e2;
+    color: #991b1b;
+    font-size: 13px;
+}
+
+.loginFooter {
+    margin: 30px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+    color: #94a3b8;
+    font-size: 12px;
+    text-align: center;
+}
+
+@media (max-width: 480px) {
+    .loginCard {
+        padding: 28px 22px;
+    }
+}

@@ -33,37 +33,95 @@ export default function EntryDetail() {
     if (!entry) return null;
 
     return (
-        <>
-            <h2>Detalle de entrada #{entry.entradainv_id}</h2>
+        <div className="entryPage">
+            <div className="pageHeader detailPageHeader">
+                <div>
+                    <h1>Entrada #{entry.entradainv_id}</h1>
+                    <p>Información y productos de la entrada registrada.</p>
+                </div>
 
-            <section>
-                <p><strong>Proveedor:</strong> {entry.provider?.razon_social}</p>
-                <p><strong>Descripción:</strong> {entry.descripcion || "Sin descripción"}</p>
-                <p><strong>Tipo de documento:</strong> {entry.tipo_documento || "-"}</p>
-                <p><strong>Número de documento:</strong> {entry.numero_documento || "-"}</p>
-                <p><strong>Estado:</strong> {entry.estado}</p>
-                <p><strong>Fecha:</strong> {new Date(entry.fecha).toLocaleDateString("es-CL")}</p>
+                <span className={`statusBadge status-${entry.estado}`}>
+                    {entry.estado}
+                </span>
+            </div>
+
+            <section className="entrySummary">
+                <h2>Información general</h2>
+
+                <div className="detailInfoGrid">
+                    <div className="detailInfoItem">
+                        <span>Proveedor</span>
+                        <strong>{entry.provider?.razon_social || "Sin proveedor"}</strong>
+                    </div>
+
+                    <div className="detailInfoItem">
+                        <span>Descripción</span>
+                        <strong>{entry.descripcion || "Sin descripción"}</strong>
+                    </div>
+
+                    <div className="detailInfoItem">
+                        <span>Tipo de documento</span>
+                        <strong>{entry.tipo_documento || "-"}</strong>
+                    </div>
+
+                    <div className="detailInfoItem">
+                        <span>Número de documento</span>
+                        <strong>{entry.numero_documento || "-"}</strong>
+                    </div>
+
+                    <div className="detailInfoItem">
+                        <span>Fecha</span>
+                        <strong>
+                            {new Date(entry.fecha).toLocaleDateString("es-CL")}
+                        </strong>
+                    </div>
+                </div>
             </section>
 
-            <h3>Productos de la entrada</h3>
+            <section className="entrySummary detailProductsSection">
+                <div className="entrySummaryHeader">
+                    <div>
+                        <h2>Productos de la entrada</h2>
+                        <p>Detalle de los productos recibidos.</p>
+                    </div>
 
-            <Table columnas={[
-                "ID detalle",
-                "Producto",
-                "Cantidad",
-                "Costo unitario",
-                "Subtotal"
-            ]}>
-                {entry.detalle_entrada.map((detalle) => (
-                    <tr key={detalle.detalle_entrada_id}>
-                        <td>{detalle.detalle_entrada_id}</td>
-                        <td>{detalle.productos?.nombre_producto}</td>
-                        <td>{detalle.cantidad}</td>
-                        <td>{detalle.costo_unitario}</td>
-                        <td>{detalle.cantidad * detalle.costo_unitario}</td>
-                    </tr>
-                ))}
-            </Table>
-        </>
+                    <span className="entryCount">
+                        {entry.detalle_entrada.length} productos
+                    </span>
+                </div>
+
+                <Table columnas={[
+                    "ID detalle",
+                    "Producto",
+                    "Cantidad",
+                    "Costo unitario",
+                    "Subtotal"
+                ]}>
+                    {entry.detalle_entrada.map((detalle) => (
+                        <tr key={detalle.detalle_entrada_id}>
+                            <td>#{detalle.detalle_entrada_id}</td>
+                            <td>{detalle.productos?.nombre_producto}</td>
+                            <td>{detalle.cantidad}</td>
+                            <td>
+                                ${Number(detalle.costo_unitario).toLocaleString("es-CL")}
+                            </td>
+                            <td>
+                                ${(detalle.cantidad * detalle.costo_unitario)
+                                    .toLocaleString("es-CL")}
+                            </td>
+                        </tr>
+                    ))}
+                </Table>
+            </section>
+
+            <div className="detailFooter">
+                <button
+                    className="btn btn-secondary"
+                    onClick={() => window.history.back()}
+                >
+                    Volver
+                </button>
+            </div>
+        </div>
     );
 }

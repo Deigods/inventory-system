@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import Table from "../components/ui/Table";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 export default function UpdateEntry() {
     const [error, setError] = useState("");
@@ -28,6 +28,7 @@ export default function UpdateEntry() {
     );
 
     const { entryId } = useParams()
+    const navigate = useNavigate();
 
     useEffect(() => {
         async function cargarProductos() {
@@ -174,157 +175,234 @@ export default function UpdateEntry() {
     };
 
     return (
-        <>
-            {error && <p style={{ color: "red" }}>{error}</p>}
-            {success && <p style={{ color: "green" }}>{success}</p>}
-
-            <form onSubmit={handleSubmit}>
-                <h2>Información general de la entrada</h2>
-
+        <div className="entryPage">
+            <div className="pageHeader">
                 <div>
-                    <label>Proveedor</label>
-                    <select
-                        required
-                        value={selectProveedor}
-                        onChange={(e) => setSelectProveedor(e.target.value)}
+                    <h1>Editar entrada</h1>
+                    <p className="formDescription">
+                        Modifica la información y los productos de esta entrada de inventario.
+                    </p>
+                </div>
+            </div>
+
+            {error && <p className="formError">{error}</p>}
+            {success && <p className="formSuccess">{success}</p>}
+
+            <form className="entryForm" onSubmit={handleSubmit}>
+                <section className="entrySection">
+                    <h2>Información general</h2>
+                    <p className="formDescription">
+                        Actualiza los datos del proveedor y del documento asociado.
+                    </p>
+
+                    <div className="entryFormGrid">
+                        <div className="formGroup">
+                            <label>Proveedor</label>
+                            <select
+                                required
+                                value={selectProveedor}
+                                onChange={(e) => setSelectProveedor(e.target.value)}
+                            >
+                                <option value="">Selecciona un proveedor</option>
+                                {proveedor.map((item) => (
+                                    <option
+                                        key={item.proveedor_id}
+                                        value={item.proveedor_id}
+                                    >
+                                        {item.razon_social} - ID ({item.proveedor_id})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="formGroup">
+                            <label>Descripción</label>
+                            <input
+                                type="text"
+                                value={descripcion}
+                                onChange={(e) => setDescripcion(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="formGroup">
+                            <label>Tipo de documento</label>
+                            <input
+                                type="text"
+                                value={documento}
+                                onChange={(e) => setDocumento(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="formGroup">
+                            <label>Número de documento</label>
+                            <input
+                                type="text"
+                                value={numeroDocumento}
+                                onChange={(e) => setNumeroDocumento(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                </section>
+
+                <section className="entrySection">
+                    <h2>Agregar productos</h2>
+                    <p className="formDescription">
+                        Selecciona los productos y define sus cantidades y costos.
+                    </p>
+
+                    <div className="entryFormGrid">
+                        <div className="formGroup">
+                            <label>Producto</label>
+                            <select
+                                value={selectProducto}
+                                onChange={(e) => setSelectProducto(e.target.value)}
+                            >
+                                <option value="">Selecciona un producto</option>
+                                {producto.map((item) => (
+                                    <option
+                                        key={item.producto_id}
+                                        value={item.producto_id}
+                                    >
+                                        {item.nombre_producto} - ID ({item.producto_id})
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="formGroup">
+                            <label>Cantidad</label>
+                            <input
+                                type="number"
+                                min="1"
+                                value={cantidad}
+                                onChange={(e) => setCantidad(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="formGroup">
+                            <label>Costo unitario</label>
+                            <input
+                                type="number"
+                                min="0"
+                                value={costo}
+                                onChange={(e) => setCosto(e.target.value)}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="entrySubtotal">
+                        <span>Subtotal del producto</span>
+                        <strong>
+                            ${(Number(cantidad) * Number(costo)).toLocaleString("es-CL")}
+                        </strong>
+                    </div>
+
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={agregarProducto}
                     >
-                        <option value="">Selecciona un proveedor</option>
-                        {proveedor.map((item) => (
-                            <option key={item.proveedor_id} value={item.proveedor_id}>
-                                {item.razon_social} - ID ({item.proveedor_id})
-                            </option>
-                        ))}
-                    </select>
-                </div>
+                        Agregar producto
+                    </button>
+                </section>
 
-                <div>
-                    <label>Descripción</label>
-                    <input
-                        type="text"
-                        value={descripcion}
-                        onChange={(e) => setDescripcion(e.target.value)}
-                    />
-                </div>
+                <section className="entrySummary">
+                    <div className="entrySummaryHeader">
+                        <div>
+                            <h2>Productos de la entrada</h2>
+                            <p className="formDescription">
+                                Revisa y modifica los productos registrados.
+                            </p>
+                        </div>
+                        <span className="entryCount">
+                            {detalles.length} productos
+                        </span>
+                    </div>
 
-                <div>
-                    <label>Tipo de documento</label>
-                    <input
-                        type="text"
-                        value={documento}
-                        onChange={(e) => setDocumento(e.target.value)}
-                    />
-                </div>
+                    <Table columnas={["Producto", "Cantidad", "Costo unitario", "Subtotal", "Acciones"]}>
+                        {detalles.map((item) => {
+                            const productoEncontrado = producto.find(
+                                (p) => p.producto_id === item.producto_id
+                            );
 
-                <div>
-                    <label>Número de documento</label>
-                    <input
-                        type="text"
-                        value={numeroDocumento}
-                        onChange={(e) => setNumeroDocumento(e.target.value)}
-                    />
-                </div>
+                            return (
+                                <tr key={item.producto_id}>
+                                    <td>{productoEncontrado?.nombre_producto}</td>
+                                    <td>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            value={item.cantidad}
+                                            onChange={(e) =>
+                                                modificarDetalle(
+                                                    item.producto_id,
+                                                    "cantidad",
+                                                    e.target.value
+                                                )
+                                            }
+                                        />
+                                    </td>
+                                    <td>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value={item.costo_unitario}
+                                            onChange={(e) =>
+                                                modificarDetalle(
+                                                    item.producto_id,
+                                                    "costo_unitario",
+                                                    e.target.value
+                                                )
+                                            }
+                                        />
+                                    </td>
+                                    <td>
+                                        ${(item.cantidad * item.costo_unitario).toLocaleString("es-CL")}
+                                    </td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            className="btn btn-danger"
+                                            onClick={() => eliminarProducto(item.producto_id)}
+                                        >
+                                            Eliminar
+                                        </button>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </Table>
 
-                <h2>Productos de la entrada</h2>
+                    {detalles.length === 0 && (
+                        <p className="emptyList">
+                            No hay productos agregados a esta entrada.
+                        </p>
+                    )}
 
-                <div>
-                    <label>Producto</label>
-                    <select
-                        value={selectProducto}
-                        onChange={(e) => setSelectProducto(e.target.value)}
+                    <div className="entryTotal">
+                        <span>Total de la entrada</span>
+                        <strong>${totalEntrada.toLocaleString("es-CL")}</strong>
+                    </div>
+                </section>
+
+                <div className="formActions">
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => navigate("/entries")}
                     >
-                        <option value="">Selecciona un producto</option>
-                        {producto.map((item) => (
-                            <option key={item.producto_id} value={item.producto_id}>
-                                {item.nombre_producto}
-                            </option>
-                        ))}
-                    </select>
+                        Volver
+                    </button>
 
-                    <div>
-                        <label>Cantidad</label>
-                        <input
-                            type="number"
-                            value={cantidad}
-                            onChange={(e) => setCantidad(e.target.value)}
-                        />
-                    </div>
-
-                    <div>
-                        <label>Costo unitario</label>
-                        <input
-                            type="number"
-                            value={costo}
-                            onChange={(e) => setCosto(e.target.value)}
-                        />
-                    </div>
-
-                    <div>
-                        <p>Subtotal: {cantidad * costo}</p>
-                    </div>
+                    <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={loading}
+                    >
+                        {loading ? "Guardando..." : "Guardar cambios"}
+                    </button>
                 </div>
-
-                <button type="button" onClick={agregarProducto}>
-                    Agregar producto
-                </button>
-
-                <button type="submit" disabled={loading}>
-                    {loading ? "Guardando..." : "Guardar cambios"}
-                </button>
             </form>
-
-            <Table columnas={["Producto", "Cantidad", "Costo unitario", "Acciones"]}>                {detalles.map((item) => {
-                    const productoEncontrado = producto.find(
-                        (p) => p.producto_id === item.producto_id
-                    );
-
-                    return (
-                        <tr key={item.producto_id}>
-                            <td>{productoEncontrado?.nombre_producto}</td>
-
-                            <td>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    value={item.cantidad}
-                                    onChange={(e) =>
-                                        modificarDetalle(
-                                            item.producto_id,
-                                            "cantidad",
-                                            e.target.value
-                                        )
-                                    }
-                                />
-                            </td>
-
-                            <td>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    value={item.costo_unitario}
-                                    onChange={(e) =>
-                                        modificarDetalle(
-                                            item.producto_id,
-                                            "costo_unitario",
-                                            e.target.value
-                                        )
-                                    }
-                                />
-                            </td>
-
-                            <td>
-                                <button
-                                    type="button"
-                                    onClick={() => eliminarProducto(item.producto_id)}
-                                >
-                                    Eliminar
-                                </button>
-                            </td>
-                        </tr>
-                    );
-                })}
-            </Table>
-
-            <h3>Total de la entrada: ${totalEntrada.toLocaleString("es-CL")}</h3>
-        </>
+        </div>
     );
 }

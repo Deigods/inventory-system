@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 
-export default function ProductForm({onSubmit, error, loading, success, datosIniciales, modo = "crear"}) {
+export default function ProductForm({onSubmit, onCancel, error, loading, success, datosIniciales, modo = "crear"}) {
     const [nombre, setNombre] = useState(datosIniciales?.nombre_producto ?? "");
     const [categoria, setCategoria] = useState(String(datosIniciales?.categoria_id ?? ""));
     const [sku, setSku] = useState(datosIniciales?.sku ?? "");
@@ -55,19 +55,25 @@ export default function ProductForm({onSubmit, error, loading, success, datosIni
     };
 
     return (
-        <form onSubmit={handleSubmit}>
-            <div>
-                <div>
+        <form className="formContainer productForm" onSubmit={handleSubmit}>
+            <h2>{modo === "crear" ? "Crear producto" : "Editar producto"}</h2>
+            <p className="formDescription">
+                Completa la información del producto.
+            </p>
+
+            <div className="productFormGrid">
+                <div className="formGroup">
                     <label>Nombre del producto</label>
                     <input
                         type="text"
                         required
                         value={nombre}
                         onChange={(e) => setNombre(e.target.value)}
+                        placeholder="Ej. Monitor Samsung"
                     />
                 </div>
 
-                <div>
+                <div className="formGroup">
                     <label>Categoría del producto</label>
                     <select
                         required
@@ -83,26 +89,18 @@ export default function ProductForm({onSubmit, error, loading, success, datosIni
                     </select>
                 </div>
 
-                <div>
+                <div className="formGroup">
                     <label>SKU del producto</label>
                     <input
                         type="text"
                         required
                         value={sku}
                         onChange={(e) => setSku(e.target.value)}
+                        placeholder="Ej. MON-001"
                     />
                 </div>
 
-                <div>
-                    <label>Descripción del producto</label>
-                    <input
-                        type="text"
-                        value={descripcion}
-                        onChange={(e) => setDescripcion(e.target.value)}
-                    />
-                </div>
-
-                <div>
+                <div className="formGroup">
                     <label>Estado del producto</label>
                     <select
                         value={activo}
@@ -113,42 +111,74 @@ export default function ProductForm({onSubmit, error, loading, success, datosIni
                     </select>
                 </div>
 
-                <div>
+                <div className="formGroup">
                     <label>Precio de compra</label>
                     <input
                         type="number"
                         required
                         value={precio_c}
                         onChange={(e) => setPrecio_c(e.target.value)}
+                        placeholder="0"
                     />
                 </div>
 
-                <div>
+                <div className="formGroup">
                     <label>Precio de venta</label>
                     <input
                         type="number"
                         required
                         value={precio_v}
                         onChange={(e) => setPrecio_v(e.target.value)}
+                        placeholder="0"
                     />
                 </div>
 
-                <div>
+                <div className="formGroup">
                     <label>Stock mínimo</label>
                     <input
                         type="number"
                         value={stock_m}
                         onChange={(e) => setStock_m(e.target.value)}
+                        placeholder="0"
                     />
                 </div>
 
-                {error && <p style={{ color: "red" }}>{error}</p>}
-                {success && <p style={{ color: "green" }}>{success}</p>}
+                <div className="formGroup productDescription">
+                    <label>Descripción del producto</label>
+                    <textarea
+                        value={descripcion}
+                        onChange={(e) => setDescripcion(e.target.value)}
+                        placeholder="Descripción opcional del producto"
+                    />
+                </div>
+            </div>
 
-                <button type="submit" disabled={loading}>
+            {error && <p className="formError">{error}</p>}
+            {success && <p className="formSuccess">{success}</p>}
+
+            <div className="formActions">
+                {modo === "actualizar" && (
+                    <button
+                        className="btn btn-secondary"
+                        type="button"
+                        onClick={onCancel}
+                    >
+                        Volver
+                    </button>
+                )}
+
+                <button
+                    className="btn btn-primary"
+                    type="submit"
+                    disabled={loading}
+                >
                     {loading
-                        ? modo === "crear" ? "Creando producto..." : "Actualizando producto..."
-                        : modo === "crear" ? "Crear producto" : "Actualizar producto"}
+                        ? modo === "crear"
+                            ? "Creando producto..."
+                            : "Actualizando producto..."
+                        : modo === "crear"
+                        ? "Crear producto"
+                        : "Actualizar producto"}
                 </button>
             </div>
         </form>

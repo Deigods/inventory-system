@@ -75,60 +75,116 @@ export default function EntryList() {
             setProcesando(false);
         }
     }
-
     return (
-        <>
-            <h1>Entradas registradas</h1>
+        <div className="entryPage">
+            <div className="pageHeader listPageHeader">
+                <div>
+                    <h1>Entradas registradas</h1>
+                    <p>Consulta y administra los ingresos de productos al inventario.</p>
+                </div>
 
-            {loading && <p>Cargando entradas...</p>}
-            {error && <p>{error}</p>}
+                <button
+                    className="btn btn-primary"
+                    onClick={() => navigate("/entries/create")}
+                >
+                    + Crear entrada
+                </button>
+            </div>
+
+            {loading && (
+                <p className="listMessage">Cargando entradas...</p>
+            )}
+
+            {error && (
+                <p className="formError">{error}</p>
+            )}
 
             {!loading && !error && (
-                <>
-                    <Table columnas={["ID", "Proveedor", "Descripción", "Tipo de documento", "N° de documento", "Estado", "Fecha", "Acciones"]}>
+                <section className="entrySummary">
+                    <div className="entrySummaryHeader">
+                        <div>
+                            <h2>Historial de entradas</h2>
+                            <p>Listado de todas las entradas registradas.</p>
+                        </div>
+
+                        <span className="entryCount">
+                            {entry.length} registros
+                        </span>
+                    </div>
+
+                    <Table columnas={[
+                        "ID",
+                        "Proveedor",
+                        "Descripción",
+                        "Tipo de documento",
+                        "N° de documento",
+                        "Estado",
+                        "Fecha",
+                        "Acciones"
+                    ]}>
                         {entry.map((entrada) => (
                             <tr key={entrada.entradainv_id}>
-                                <td>{entrada.entradainv_id}</td>
-                                <td>{entrada.provider?.razon_social}</td>
+                                <td>#{entrada.entradainv_id}</td>
+                                <td>{entrada.provider?.razon_social || "Sin proveedor"}</td>
                                 <td>{entrada.descripcion || "Sin descripción"}</td>
                                 <td>{entrada.tipo_documento || "-"}</td>
                                 <td>{entrada.numero_documento || "-"}</td>
-                                <td>{entrada.estado}</td>
-                                <td>{new Date(entrada.fecha).toLocaleDateString("es-CL")}</td>
                                 <td>
-                                    <button
-                                        onClick={() => navigate(`/entries/${entrada.entradainv_id}/detail`)}
-                                    >
-                                        Detalles
-                                    </button>
+                                    <span className={`statusBadge status-${entrada.estado}`}>
+                                        {entrada.estado}
+                                    </span>
+                                </td>
+                                <td>
+                                    {new Date(entrada.fecha).toLocaleDateString("es-CL")}
+                                </td>
+                                <td>
+                                    <div className="tableActions">
+                                        <button
+                                            className="btn btn-secondary"
+                                            onClick={() => navigate(`/entries/${entrada.entradainv_id}/detail`)}
+                                        >
+                                            Detalles
+                                        </button>
 
-                                    {entrada.estado === "pendiente" && (
-                                        <div>
-                                            <button
-                                                onClick={() => navigate(`/entries/${entrada.entradainv_id}/update`)}
-                                            >
-                                                Editar
-                                            </button>
+                                        {entrada.estado === "pendiente" && (
+                                            <>
+                                                <button
+                                                    className="btn btn-secondary"
+                                                    onClick={() => navigate(`/entries/${entrada.entradainv_id}/update`)}
+                                                >
+                                                    Editar
+                                                </button>
 
-                                            <button disabled={procesando} onClick={() => confirmarEntrada(entrada.entradainv_id)}>
-                                                Confirmar
-                                            </button>
+                                                <button
+                                                    className="btn btn-success"
+                                                    disabled={procesando}
+                                                    onClick={() => confirmarEntrada(entrada.entradainv_id)}
+                                                >
+                                                    Confirmar
+                                                </button>
 
-                                            <button disabled={procesando} onClick={() => anularEntrada(entrada.entradainv_id)}>
-                                                Anular
-                                            </button>
-                                        </div>
-                                    )}
+                                                <button
+                                                    className="btn btn-danger"
+                                                    disabled={procesando}
+                                                    onClick={() => anularEntrada(entrada.entradainv_id)}
+                                                >
+                                                    Anular
+                                                </button>
+                                            </>
+                                        )}
+                                    </div>
                                 </td>
                             </tr>
                         ))}
                     </Table>
 
-                    <button onClick={() => navigate("/entries/create")}>
-                        Crear entrada
-                    </button>
-                </>
+                    {entry.length === 0 && (
+                        <p className="emptyList">
+                            No hay entradas registradas todavía.
+                        </p>
+                    )}
+                </section>
             )}
-        </>
+        </div>
     );
 }

@@ -73,138 +73,197 @@ export default function ProductList() {
     }
 
     return (
-        <>
-            {actionError && <p style={{ color: "red" }}>{actionError}</p>}
-            <h1 className="title">Productos en inventario</h1>
+        <div className="listPage">
+            <div className="listPageHeader">
+                <div>
+                    <h1 className="title">Productos en inventario</h1>
+                    <p className="formDescription">
+                        Consulta y administra los productos registrados.
+                    </p>
+                </div>
+
+                <button
+                    className="btn btn-primary"
+                    type="button"
+                    onClick={() => navigate("/products/create")}
+                >
+                    Crear producto
+                </button>
+            </div>
+
+            {actionError && <p className="listError">{actionError}</p>}
 
             {loading ? (
-                <p>Cargando productos...</p>
+                <p className="listMessage">Cargando productos...</p>
             ) : error ? (
-                <p style={{ color: "red" }}>{error}</p>
+                <p className="listError">{error}</p>
             ) : product.length === 0 ? (
-                <p>No hay productos registrados</p>
+                <div className="emptyList">
+                    No hay productos registrados.
+                </div>
             ) : (
-                <Table
-                    columnas={[
-                        "ID",
-                        "Nombre",
-                        "Categoría",
-                        "Stock actual",
-                        "Stock mínimo",
-                        "Estado",
-                        "Acciones",
-                    ]}
-                >
-                    {product.map((producto) => {
-                        const estaActualizando =
-                            updatingId === producto.producto_id;
+                <section className="entrySummary">
+                    <div className="entrySummaryHeader">
+                        <div>
+                            <h2>Productos registrados</h2>
+                            <p>Listado general del inventario.</p>
+                        </div>
+                        <span className="entryCount">
+                            {product.length} productos
+                        </span>
+                    </div>
 
-                        return (
-                            <tr key={producto.producto_id}>
-                                <td>{producto.producto_id}</td>
-                                <td>{producto.nombre_producto}</td>
-                                <td>
-                                    {producto.category?.categoria_producto ??
-                                        "Sin categoría"}
-                                </td>
-                                <td>{producto.stock_actual}</td>
-                                <td>{producto.stock_minimo}</td>
-                                <td>
-                                    <button
-                                        type="button"
-                                        disabled={estaActualizando}
-                                        onClick={() =>
-                                            buttonPatch(
-                                                producto.producto_id,
-                                                producto.activo,
-                                            )
-                                        }
-                                    >
-                                        {estaActualizando
-                                            ? "Guardando..."
-                                            : producto.activo
-                                              ? "Desactivar"
-                                              : "Activar"}
-                                    </button>
-                                </td>
-                                <td>
-                                    <button
-                                        type="button"
-                                        disabled={estaActualizando}
-                                        onClick={() => {
-                                            if (
-                                                productoSeleccionado ===
+                    <Table
+                        columnas={[
+                            "ID",
+                            "Nombre",
+                            "Categoría",
+                            "Stock actual",
+                            "Stock mínimo",
+                            "Estado",
+                            "Acciones",
+                        ]}
+                    >
+                        {product.map((producto) => {
+                            const estaActualizando =
+                                updatingId === producto.producto_id;
+
+                            return (
+                                <tr key={producto.producto_id}>
+                                    <td>{producto.producto_id}</td>
+                                    <td>{producto.nombre_producto}</td>
+                                    <td>
+                                        {producto.category?.categoria_producto ??
+                                            "Sin categoría"}
+                                    </td>
+                                    <td>{producto.stock_actual}</td>
+                                    <td>{producto.stock_minimo}</td>
+                                    <td>
+                                        <span className={`statusBadge ${producto.activo ? "status-activo" : "status-inactivo"}`}>
+                                            {producto.activo ? "Activo" : "Inactivo"}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div className="tableActions">
+                                            <button
+                                                className="btn btn-secondary"
+                                                type="button"
+                                                disabled={estaActualizando}
+                                                onClick={() =>
+                                                    buttonPatch(
+                                                        producto.producto_id,
+                                                        producto.activo,
+                                                    )
+                                                }
+                                            >
+                                                {estaActualizando
+                                                    ? "Guardando..."
+                                                    : producto.activo
+                                                    ? "Desactivar"
+                                                    : "Activar"}
+                                            </button>
+
+                                            <button
+                                                className="btn btn-secondary"
+                                                type="button"
+                                                onClick={() => {
+                                                    if (
+                                                        productoSeleccionado ===
+                                                        producto.producto_id
+                                                    ) {
+                                                        setProductoSeleccionado(null);
+                                                        setMostrarMovimientos(false);
+                                                    } else {
+                                                        setProductoSeleccionado(
+                                                            producto.producto_id,
+                                                        );
+                                                        setMostrarMovimientos(true);
+                                                        cargarMovimientos(
+                                                            producto.producto_id,
+                                                        );
+                                                    }
+                                                }}
+                                            >
+                                                {productoSeleccionado ===
                                                 producto.producto_id
-                                            ) {
-                                                setProductoSeleccionado(null);
-                                                setMostrarMovimientos(false);
-                                            } else {
-                                                setProductoSeleccionado(
-                                                    producto.producto_id,
-                                                );
-                                                setMostrarMovimientos(true);
-                                                cargarMovimientos(producto.producto_id);
-                                            }
-                                        }}
-                                    >
-                                        {productoSeleccionado ===
-                                        producto.producto_id
-                                            ? "Ocultar"
-                                            : "Mostrar"}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => navigate(`/products/${producto.producto_id}/edit`)}
-                                    >
-                                        Editar
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => navigate(`/products/${producto.producto_id}/detail`)}
-                                    >
-                                        Detalle
-                                    </button>
-                                </td>
-                            </tr>
-                        );
-                    })}
-                </Table>
+                                                    ? "Ocultar"
+                                                    : "Movimientos"}
+                                            </button>
+
+                                            <button
+                                                className="btn btn-secondary"
+                                                type="button"
+                                                onClick={() =>
+                                                    navigate(
+                                                        `/products/${producto.producto_id}/edit`,
+                                                    )
+                                                }
+                                            >
+                                                Editar
+                                            </button>
+
+                                            <button
+                                                className="btn btn-primary"
+                                                type="button"
+                                                onClick={() =>
+                                                    navigate(
+                                                        `/products/${producto.producto_id}/detail`,
+                                                    )
+                                                }
+                                            >
+                                                Detalle
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            );
+                        })}
+                    </Table>
+                </section>
             )}
+
             {mostrarMovimientos && (
-                <div>
-                    <h2>Historial del producto #{productoSeleccionado}</h2>
+                <section className="entrySummary movementPanel">
+                    <div className="entrySummaryHeader">
+                        <div>
+                            <h2>Historial del producto #{productoSeleccionado}</h2>
+                            <p>Movimientos registrados para este producto.</p>
+                        </div>
+                    </div>
 
                     {movimientos.length === 0 ? (
-                        <p>No hay movimientos registrados para este producto.</p>
+                        <div className="emptyList">
+                            No hay movimientos registrados para este producto.
+                        </div>
                     ) : (
                         <Table columnas={["Fecha", "Tipo", "Cantidad"]}>
                             {movimientos.map((movimiento, index) => (
                                 <tr key={index}>
-                                    <td>{new Date(movimiento.fecha).toLocaleDateString("es-CL")}</td>
+                                    <td>
+                                        {new Date(movimiento.fecha).toLocaleDateString("es-CL")}
+                                    </td>
                                     <td>{movimiento.tipo}</td>
-                                    <td>{movimiento.cantidad}</td>
+                                    <td>{movimiento.cantidad > 0 ? `+${movimiento.cantidad}` : movimiento.cantidad}</td>
                                 </tr>
                             ))}
                         </Table>
                     )}
 
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setMostrarMovimientos(false);
-                            setProductoSeleccionado(null);
-                        }}
-                    >
-                        Cerrar historial
-                    </button>
-                </div>
+                    <div className="detailFooter">
+                        <button
+                            className="btn btn-secondary"
+                            type="button"
+                            onClick={() => {
+                                setMostrarMovimientos(false);
+                                setProductoSeleccionado(null);
+                            }}
+                        >
+                            Cerrar historial
+                        </button>
+                    </div>
+                </section>
             )}
-            <button
-                type="button"
-                onClick={() => navigate("/products/create")}
-            >
-                Crear producto
-            </button>
-        </>
+        </div>
     );
+
 }

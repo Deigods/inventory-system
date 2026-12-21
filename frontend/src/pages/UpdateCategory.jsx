@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import CategoryForm from "../components/CategoryForm";
 import api from "../services/api";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 export default function UpdateCategory() {
     const [error, setError] = useState("");
@@ -10,6 +10,7 @@ export default function UpdateCategory() {
     const [success, setSuccess] = useState("");
     const [categoria, setCategoria] = useState("")
     const { categoriaId  } = useParams();
+    const navigate = useNavigate()
     
     useEffect(() => {
         if (!categoriaId ) return;
@@ -54,6 +55,7 @@ export default function UpdateCategory() {
             {categoria && (
                 <CategoryForm
                     onSubmit={modificarCategoria}
+                    onCancel={() => navigate("/categories")}
                     error={error}
                     loading={loading}
                     success={success}

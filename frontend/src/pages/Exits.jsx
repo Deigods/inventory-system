@@ -75,97 +75,158 @@ export default function ExitList() {
             setProcesando(false);
         }
     }
-
     return (
-        <>
-            {loading && <p>Cargando salidas...</p>}
-            {error && <p>{error}</p>}
+        <div className="entryPage">
+            <div className="pageHeader listPageHeader">
+                <div>
+                    <h1>Salidas registradas</h1>
+                    <p>Consulta y administra las salidas de productos del inventario.</p>
+                </div>
+
+                <button
+                    className="btn btn-primary"
+                    onClick={() => navigate("/exits/create")}
+                >
+                    + Crear salida
+                </button>
+            </div>
+
+            {loading && (
+                <p className="listMessage">Cargando salidas...</p>
+            )}
+
+            {error && (
+                <p className="formError">{error}</p>
+            )}
 
             {!loading && !error && (
                 <>
-                    <h2>Listado de salidas</h2>
+                    <section className="entrySummary">
+                        <div className="entrySummaryHeader">
+                            <div>
+                                <h2>Historial de salidas</h2>
+                                <p>Resumen de las operaciones registradas.</p>
+                            </div>
 
-                    <Table columnas={["ID", "Usuario", "Estado", "Fecha"]}>
-                        {exit.map((salida) => (
-                            <tr key={salida.salidainv_id}>
-                                <td>{salida.salidainv_id}</td>
-                                <td>
-                                    {salida.owner.nombre} {salida.owner.apellidos}
-                                    - ({salida.owner.user_id})
-                                </td>
-                                <td>{salida.estado}</td>
-                                <td>
-                                    {new Date(salida.fecha).toLocaleDateString("es-CL")}
-                                </td>
-                            </tr>
-                        ))}
-                    </Table>
+                            <span className="entryCount">
+                                {exit.length} registros
+                            </span>
+                        </div>
 
-                    <h2>Detalles de las salidas</h2>
-
-                    <Table columnas={[
-                        "Salida ID",
-                        "Detalle ID",
-                        "Producto",
-                        "Cantidad",
-                        "Precio unitario",
-                        "Subtotal",
-                        "Estado",
-                        "Acciones"
-                    ]}>
-                        {exit.map((salida) =>
-                            salida.detalle_salida.map((detalle) => (
-                                <tr key={detalle.detalle_salida_id}>
-                                    <td>{salida.salidainv_id}</td>
-                                    <td>{detalle.detalle_salida_id}</td>
-                                    <td>{detalle.productos.nombre_producto}</td>
-                                    <td>{detalle.cantidad}</td>
+                        <Table columnas={["ID", "Usuario", "Estado", "Fecha"]}>
+                            {exit.map((salida) => (
+                                <tr key={salida.salidainv_id}>
+                                    <td>#{salida.salidainv_id}</td>
                                     <td>
-                                        {Number(detalle.precio_unitario).toLocaleString("es-CL")}
+                                        {salida.owner.nombre} {salida.owner.apellidos}
+                                        {" "}({salida.owner.user_id})
                                     </td>
                                     <td>
-                                        {(detalle.cantidad * detalle.precio_unitario)
-                                            .toLocaleString("es-CL")}
+                                        <span className={`statusBadge status-${salida.estado}`}>
+                                            {salida.estado}
+                                        </span>
                                     </td>
-                                    <td>{salida.estado}</td>
                                     <td>
-                                        {salida.estado === "pendiente" && (
-                                            <div>
-                                                <button
-                                                    onClick={() => navigate(`/exits/${salida.salidainv_id}/update`)}
-                                                >
-                                                    Editar
-                                                </button>
-                                                <button
-                                                    onClick={() => navigate(`/exits/${salida.salidainv_id}/detail`)}
-                                                >
-                                                    Detalle
-                                                </button>
-                                                <button
-                                                    disabled={procesando}
-                                                    onClick={() => confirmarSalida(salida.salidainv_id)}
-                                                >
-                                                    Confirmar
-                                                </button>
-
-                                                <button
-                                                    disabled={procesando}
-                                                    onClick={() => anularSalida(salida.salidainv_id)}
-                                                >
-                                                    Anular
-                                                </button>                                            </div>
-                                        )}
+                                        {new Date(salida.fecha).toLocaleDateString("es-CL")}
                                     </td>
                                 </tr>
-                            ))
-                        )}
-                    </Table>
+                            ))}
+                        </Table>
 
-                    <button onClick={() => navigate("/exits/create")}>
-                        Crear salida
-                    </button>
+                        {exit.length === 0 && (
+                            <p className="emptyList">
+                                No hay salidas registradas todavía.
+                            </p>
+                        )}
+                    </section>
+
+                    <section className="entrySummary exitDetailsSection">
+                        <div className="entrySummaryHeader">
+                            <div>
+                                <h2>Detalles de las salidas</h2>
+                                <p>Productos, cantidades y valores de cada operación.</p>
+                            </div>
+                        </div>
+
+                        <Table columnas={[
+                            "Salida ID",
+                            "Detalle ID",
+                            "Producto",
+                            "Cantidad",
+                            "Precio unitario",
+                            "Subtotal",
+                            "Estado",
+                            "Acciones"
+                        ]}>
+                            {exit.map((salida) =>
+                                salida.detalle_salida.map((detalle) => (
+                                    <tr key={detalle.detalle_salida_id}>
+                                        <td>#{salida.salidainv_id}</td>
+                                        <td>{detalle.detalle_salida_id}</td>
+                                        <td>{detalle.productos.nombre_producto}</td>
+                                        <td>{detalle.cantidad}</td>
+                                        <td>
+                                            ${Number(detalle.precio_unitario).toLocaleString("es-CL")}
+                                        </td>
+                                        <td>
+                                            ${(detalle.cantidad * detalle.precio_unitario)
+                                                .toLocaleString("es-CL")}
+                                        </td>
+                                        <td>
+                                            <span className={`statusBadge status-${salida.estado}`}>
+                                                {salida.estado}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {salida.estado === "pendiente" && (
+                                                <div className="tableActions">
+                                                    <button
+                                                        className="btn btn-secondary"
+                                                        onClick={() => navigate(`/exits/${salida.salidainv_id}/update`)}
+                                                    >
+                                                        Editar
+                                                    </button>
+
+                                                    <button
+                                                        className="btn btn-secondary"
+                                                        onClick={() => navigate(`/exits/${salida.salidainv_id}/detail`)}
+                                                    >
+                                                        Detalle
+                                                    </button>
+
+                                                    <button
+                                                        className="btn btn-success"
+                                                        disabled={procesando}
+                                                        onClick={() => confirmarSalida(salida.salidainv_id)}
+                                                    >
+                                                        Confirmar
+                                                    </button>
+
+                                                    <button
+                                                        className="btn btn-danger"
+                                                        disabled={procesando}
+                                                        onClick={() => anularSalida(salida.salidainv_id)}
+                                                    >
+                                                        Anular
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </Table>
+
+                        {exit.length > 0 && exit.every(
+                            (salida) => salida.detalle_salida.length === 0
+                        ) && (
+                            <p className="emptyList">
+                                No hay detalles de productos registrados.
+                            </p>
+                        )}
+                    </section>
                 </>
             )}
-        </>
+        </div>
     );
 }

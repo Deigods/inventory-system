@@ -53,68 +53,108 @@ export default function CategoryList() {
     }
 
     return (
-        <>
-            <h1 className="title">Categorías registradas</h1>
+        <div className="listPage">
+            <div className="listPageHeader">
+                <div>
+                    <h1 className="title">Categorías registradas</h1>
+                    <p className="formDescription">
+                        Administra las categorías del inventario.
+                    </p>
+                </div>
+
+                <button
+                    className="btn btn-primary"
+                    type="button"
+                    onClick={() => navigate("/categories/create")}
+                >
+                    Crear categoría
+                </button>
+            </div>
+
+            {actionError && <p className="listError">{actionError}</p>}
 
             {loading ? (
-                <p>Cargando categorías...</p>
+                <p className="listMessage">Cargando categorías...</p>
             ) : error ? (
-                <p style={{ color: "red" }}>{error}</p>
+                <p className="listError">{error}</p>
             ) : category.length === 0 ? (
-                <p>No hay categorías registradas</p>
+                <div className="emptyList">
+                    No hay categorías registradas.
+                </div>
             ) : (
-                <>
-                    {actionError && <p style={{ color: "red" }}>{actionError}</p>}
+                <section className="entrySummary">
+                    <div className="entrySummaryHeader">
+                        <div>
+                            <h2>Categorías disponibles</h2>
+                            <p>Listado general de categorías.</p>
+                        </div>
 
-                    <Table columnas={["ID", "Categoria", "Estado", "Acciones"]}>
+                        <span className="entryCount">
+                            {category.length} categorías
+                        </span>
+                    </div>
+
+                    <Table columnas={["ID", "Categoría", "Estado", "Acciones"]}>
                         {category.map((categoria) => {
-                            const estaActualizando = updatingId === categoria.categoria_id;
+                            const estaActualizando =
+                                updatingId === categoria.categoria_id;
 
                             return (
                                 <tr key={categoria.categoria_id}>
                                     <td>{categoria.categoria_id}</td>
                                     <td>{categoria.categoria_producto}</td>
                                     <td>
-                                        <button
-                                            type="button"
-                                            disabled={estaActualizando}
-                                            onClick={() =>
-                                                buttonPatch(categoria.categoria_id, categoria.activo)
-                                            }
-                                        >
-                                            {estaActualizando
-                                                ? "Guardando..."
-                                                : categoria.activo
-                                                ? "Desactivar"
-                                                : "Activar"}
-                                        </button>
+                                        <span className={`statusBadge ${categoria.activo ? "status-activo" : "status-inactivo"}`}>
+                                            {categoria.activo ? "Activa" : "Inactiva"}
+                                        </span>
                                     </td>
                                     <td>
-                                        <button
-                                            type="button"
-                                            onClick={() => navigate(`/categories/${categoria.categoria_id}/edit`)}
-                                        >
-                                            Editar
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => navigate(`/categories/${categoria.categoria_id}/detail`)}
-                                        >
-                                            Detalle
-                                        </button>
+                                        <div className="tableActions">
+                                            <button
+                                                className="btn btn-secondary"
+                                                type="button"
+                                                disabled={estaActualizando}
+                                                onClick={() =>
+                                                    buttonPatch(
+                                                        categoria.categoria_id,
+                                                        categoria.activo
+                                                    )
+                                                }
+                                            >
+                                                {estaActualizando
+                                                    ? "Guardando..."
+                                                    : categoria.activo
+                                                    ? "Desactivar"
+                                                    : "Activar"}
+                                            </button>
+
+                                            <button
+                                                className="btn btn-secondary"
+                                                type="button"
+                                                onClick={() =>
+                                                    navigate(`/categories/${categoria.categoria_id}/edit`)
+                                                }
+                                            >
+                                                Editar
+                                            </button>
+
+                                            <button
+                                                className="btn btn-primary"
+                                                type="button"
+                                                onClick={() =>
+                                                    navigate(`/categories/${categoria.categoria_id}/detail`)
+                                                }
+                                            >
+                                                Detalle
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                             );
                         })}
                     </Table>
-                    <button
-                        type="button"
-                        onClick={() => navigate("/categories/create")}
-                    >
-                        Crear categoría
-                    </button>
-                </>
+                </section>
             )}
-        </>
+        </div>
     );
 }

@@ -25,33 +25,76 @@ export default function MovementsHistory() {
     }, []);
 
     return (
-        <>
-            <h1 className="title">Historial general del inventario</h1>
+        <div className="listPage">
+            <div className="listPageHeader">
+                <div>
+                    <h1 className="title">Historial general del inventario</h1>
+                    <p className="formDescription">
+                        Consulta las entradas, salidas y ajustes registrados.
+                    </p>
+                </div>
+            </div>
 
             {loading ? (
-                <p>Cargando productos...</p>
+                <p className="listMessage">Cargando movimientos...</p>
             ) : error ? (
-                <p style={{ color: "red" }}>{error}</p>
+                <p className="listError">{error}</p>
             ) : (
-                <div>
-                    <h2>Movimientos registrados</h2>
+                <section className="entrySummary">
+                    <div className="entrySummaryHeader">
+                        <div>
+                            <h2>Movimientos registrados</h2>
+                            <p>Registro de actividad del inventario.</p>
+                        </div>
+
+                        <span className="entryCount">
+                            {movimientos.length} movimientos
+                        </span>
+                    </div>
 
                     {movimientos.length === 0 ? (
-                        <p>No hay movimientos registrados.</p>
+                        <div className="emptyList">
+                            No hay movimientos registrados.
+                        </div>
                     ) : (
-                        <Table columnas={["Fecha", "Tipo", "Producto", "Cantidad"]}>
+                        <Table
+                            columnas={[
+                                "Fecha",
+                                "Tipo",
+                                "Producto",
+                                "Cantidad",
+                            ]}
+                        >
                             {movimientos.map((movimiento, index) => (
                                 <tr key={index}>
-                                    <td>{new Date(movimiento.fecha).toLocaleDateString("es-CL")}</td>
-                                    <td>{movimiento.tipo}</td>
+                                    <td>
+                                        {new Date(
+                                            movimiento.fecha,
+                                        ).toLocaleDateString("es-CL")}
+                                    </td>
+                                    <td>
+                                        <span className={`statusBadge ${
+                                            movimiento.tipo === "Entrada"
+                                                ? "status-confirmada"
+                                                : movimiento.tipo === "Salida"
+                                                ? "status-anulada"
+                                                : "status-pendiente"
+                                        }`}>
+                                            {movimiento.tipo}
+                                        </span>
+                                    </td>
                                     <td>{movimiento.producto}</td>
-                                    <td>{movimiento.cantidad > 0 ? `+${movimiento.cantidad}` : movimiento.cantidad}</td>
+                                    <td>
+                                        {movimiento.cantidad > 0
+                                            ? `+${movimiento.cantidad}`
+                                            : movimiento.cantidad}
+                                    </td>
                                 </tr>
                             ))}
                         </Table>
                     )}
-                </div>
+                </section>
             )}
-        </>
+        </div>
     );
 }

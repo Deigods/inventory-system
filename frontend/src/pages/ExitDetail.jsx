@@ -38,59 +38,92 @@ export default function ExitDetail() {
     );
 
     return (
-        <>
-            <h1>Detalle de salida #{salida.salidainv_id}</h1>
+        <div className="entryPage">
+            <div className="pageHeader detailPageHeader">
+                <div>
+                    <h1>Salida #{salida.salidainv_id}</h1>
+                    <p>Información y productos de la salida registrada.</p>
+                </div>
 
-            <h2>Información general</h2>
+                <span className={`statusBadge status-${salida.estado}`}>
+                    {salida.estado}
+                </span>
+            </div>
 
-            <p>
-                <strong>Usuario:</strong>{" "}
-                {salida.owner.nombre} {salida.owner.apellidos}
-            </p>
+            <section className="entrySummary">
+                <h2>Información general</h2>
 
-            <p>
-                <strong>ID usuario:</strong> {salida.owner.user_id}
-            </p>
+                <div className="detailInfoGrid">
+                    <div className="detailInfoItem">
+                        <span>Usuario responsable</span>
+                        <strong>
+                            {salida.owner.nombre} {salida.owner.apellidos}
+                        </strong>
+                    </div>
 
-            <p>
-                <strong>Estado:</strong> {salida.estado}
-            </p>
+                    <div className="detailInfoItem">
+                        <span>ID usuario</span>
+                        <strong>{salida.owner.user_id}</strong>
+                    </div>
 
-            <p>
-                <strong>Fecha:</strong>{" "}
-                {new Date(salida.fecha).toLocaleDateString("es-CL")}
-            </p>
+                    <div className="detailInfoItem">
+                        <span>Fecha</span>
+                        <strong>
+                            {new Date(salida.fecha).toLocaleDateString("es-CL")}
+                        </strong>
+                    </div>
+                </div>
+            </section>
 
-            <h2>Productos de la salida</h2>
+            <section className="entrySummary detailProductsSection">
+                <div className="entrySummaryHeader">
+                    <div>
+                        <h2>Productos de la salida</h2>
+                        <p>Detalle de los productos retirados.</p>
+                    </div>
 
-            <Table columnas={[
-                "Producto",
-                "Cantidad",
-                "Precio unitario",
-                "Subtotal"
-            ]}>
-                {salida.detalle_salida.map((detalle) => (
-                    <tr key={detalle.detalle_salida_id}>
-                        <td>{detalle.productos.nombre_producto}</td>
-                        <td>{detalle.cantidad}</td>
-                        <td>
-                            ${Number(detalle.precio_unitario).toLocaleString("es-CL")}
-                        </td>
-                        <td>
-                            ${(detalle.cantidad * detalle.precio_unitario)
-                                .toLocaleString("es-CL")}
-                        </td>
-                    </tr>
-                ))}
-            </Table>
+                    <span className="entryCount">
+                        {salida.detalle_salida.length} productos
+                    </span>
+                </div>
 
-            <h3>
-                Total de la salida: ${totalSalida.toLocaleString("es-CL")}
-            </h3>
+                <Table columnas={[
+                    "Producto",
+                    "Cantidad",
+                    "Precio unitario",
+                    "Subtotal"
+                ]}>
+                    {salida.detalle_salida.map((detalle) => (
+                        <tr key={detalle.detalle_salida_id}>
+                            <td>{detalle.productos.nombre_producto}</td>
+                            <td>{detalle.cantidad}</td>
+                            <td>
+                                ${Number(detalle.precio_unitario).toLocaleString("es-CL")}
+                            </td>
+                            <td>
+                                ${(detalle.cantidad * detalle.precio_unitario)
+                                    .toLocaleString("es-CL")}
+                            </td>
+                        </tr>
+                    ))}
+                </Table>
 
-            <button onClick={() => navigate("/exits")}>
-                Volver a salidas
-            </button>
-        </>
+                <div className="entryTotal">
+                    <span>Total de la salida</span>
+                    <strong>
+                        ${totalSalida.toLocaleString("es-CL")}
+                    </strong>
+                </div>
+            </section>
+
+            <div className="detailFooter">
+                <button
+                    className="btn btn-secondary"
+                    onClick={() => navigate("/exits")}
+                >
+                    Volver a salidas
+                </button>
+            </div>
+        </div>
     );
 }

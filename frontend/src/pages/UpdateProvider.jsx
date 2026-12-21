@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../services/api";
 import ProviderForm from "../components/ProviderForm";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 
 export default function UpdateProvider() {
     const [error, setError] = useState("");
@@ -12,6 +12,7 @@ export default function UpdateProvider() {
     const [proveedor, setProveedor] = useState(null)
     
     const { proveedorId } = useParams()
+    const navigate = useNavigate("")
 
     useEffect(() => {
         async function cargarDatos() {
@@ -26,7 +27,7 @@ export default function UpdateProvider() {
         }
 
         cargarDatos();
-    }, []);
+    }, [proveedorId]);
 
     const modificarProveedor = async (datos) => {
         setError("");
@@ -62,6 +63,7 @@ export default function UpdateProvider() {
         <ProviderForm
             key={proveedor.proveedor_id}
             onSubmit={modificarProveedor}
+            onCancel={() => navigate("/providers")}
             error={error}
             loading={loading}
             success={success}
