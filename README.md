@@ -63,6 +63,17 @@ inventory-system/
 └── README.md
 ```
 
+### Permisos de acceso
+
+El sistema utiliza actualmente un modelo de inventario compartido:
+
+- Todos los usuarios autenticados pueden consultar los productos.
+- Todos pueden registrar entradas, salidas y ajustes de inventario.
+- Los movimientos quedan asociados al usuario que los registra.
+- Actualmente no existen roles ni permisos diferenciados entre usuarios.
+
+**Mejoras futuras:** Si el proyecto continúa desarrollándose, se contempla incorporar un sistema de roles y permisos para diferenciar los niveles de acceso y las responsabilidades de los usuarios, por ejemplo, administradores y operadores.
+
 ## Requisitos
 
 Para ejecutar el proyecto localmente necesitas:

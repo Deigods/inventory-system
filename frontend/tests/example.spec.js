@@ -9,11 +9,11 @@ test('la aplicación de inventario carga correctamente', async ({ page }) => {
 
 test('inicio de sesión', async ({page}) => {
   await page.goto('/');
-  await page.getByPlaceholder('Correo electrónico').fill('correo@prueba.cl');
-  await page.getByPlaceholder('Contraseña').fill('Contraseña123');
+  await page.getByRole('textbox', { name: 'Correo electrónico' }).fill('correo@prueba.cl');
+  await page.getByLabel('Contraseña').fill('Contraseña123');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Dashboard inventario' })
+    page.getByRole('heading', { name: 'Dashboard', level: 1 })
   ).toBeVisible();
 
   await expect(page).toHaveURL('http://localhost:5173/');
@@ -21,8 +21,8 @@ test('inicio de sesión', async ({page}) => {
 
 test('inicio de sesión fallido', async ({page}) => {
   await page.goto('/');
-  await page.getByPlaceholder('Correo electrónico').fill('correofalso@prueba.cl');
-  await page.getByPlaceholder('Contraseña').fill('Contraseña123_mala');
+  await page.getByRole('textbox', { name: 'Correo electrónico' }).fill('correofalso@prueba.cl');
+  await page.getByLabel('Contraseña').fill('Contraseña123_mala');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   
   await expect(
@@ -30,7 +30,7 @@ test('inicio de sesión fallido', async ({page}) => {
   ).toBeVisible();
 
   await expect(
-    page.getByRole('heading', { name: 'Dashboard inventario' })
+    page.getByRole('heading', { name: 'Dashboard', level: 1 })
   ).not.toBeVisible();
 
   await expect(page).toHaveURL('http://localhost:5173/');
@@ -57,12 +57,12 @@ test('E2E completo: ciclo de inventario', async ({ page }) => {
   // 1. LOGIN
   await page.goto('/');
 
-  await page.getByPlaceholder('Correo electrónico').fill('correo@prueba.cl');
-  await page.getByPlaceholder('Contraseña').fill('Contraseña123');
+  await page.getByRole('textbox', { name: 'Correo electrónico' }).fill('correo@prueba.cl');
+  await page.getByLabel('Contraseña').fill('Contraseña123');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
 
   await expect(
-    page.getByRole('heading', { name: 'Dashboard inventario' })
+    page.getByRole('heading', { name: 'Dashboard', level: 1 })
   ).toBeVisible();
 
   // 2. CREAR CATEGORÍA
@@ -219,6 +219,6 @@ test('E2E completo: ciclo de inventario', async ({ page }) => {
   await page.goto('/');
 
   await expect(
-    page.getByRole('heading', { name: 'Dashboard inventario' })
+    page.getByRole('heading', { name: 'Dashboard', level: 1 })
   ).toBeVisible();
 });
